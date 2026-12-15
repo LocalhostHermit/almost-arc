@@ -30,7 +30,7 @@
   if (window.__arcNotices || !Services.prefs.getBoolPref(P, true)) return;
   window.__arcNotices = true;
 
-  const REPO = "shree-venkatesh/Almost-Arc";
+  const REPO = "localhosthermit/Almost-Arc";
   // Release channel: newest Release. Beta channel (installed with --beta): newest tag.
   // Each channel keeps its own cache, so switching channels checks again.
   let LAST = "almost-arc.update-last-check";   // seconds since epoch

@@ -8,10 +8,10 @@
 #      counts downloads (the automatic "Source code" archives aren't counted).
 #   2. for full Releases only (published, or a pre-release promoted to a
 #      Release: event "released"), points the Homebrew formula
-#      (shree-venkatesh/homebrew-tap, Formula/almost-arc.rb) at that file.
+#      (localhosthermit/homebrew-tap, Formula/almost-arc.rb) at that file.
 # Can also be run manually from the Actions tab with a tag name (does both).
 # Needs the secret HOMEBREW_TAP_TOKEN: a fine-grained token with
-# Contents: read & write on shree-venkatesh/homebrew-tap only.
+# Contents: read & write on localhosthermit/homebrew-tap only.
 
 name: Release file and Homebrew formula
 
@@ -87,7 +87,7 @@ jobs:
       # (no test download here: it would add to the download count)
       - uses: actions/checkout@v4
         with:
-          repository: shree-venkatesh/homebrew-tap
+          repository: localhosthermit/homebrew-tap
           token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
 
       - name: Update formula and push
