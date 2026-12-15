@@ -226,7 +226,7 @@ The sizes and colors are CSS variables at the top of `chrome.css`:
 
 ## License
 
-Copyright (c) 2026 Localhost Hermit.
+Copyright (c) 2026 LocalhostHermit.
 
 Almost Arc is licensed under the [Mozilla Public License 2.0](LICENSE), the same license as Zen and Firefox.
 
