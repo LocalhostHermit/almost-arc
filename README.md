@@ -2,7 +2,7 @@
 
 A free mod that makes [Zen Browser](https://zen-browser.app) look and feel almost like Arc: a centered URL pill, a toolbar tinted to each page, Arc's pop-out sidebar, and Arc-style Picture-in-Picture.
 
-**[Download for Mac](https://github.com/shree-venkatesh/Almost-Arc/releases/latest)** · [almostarc.net](https://almostarc.net) · [What's new](https://almostarc.net/#whats-new)
+**[Download for Mac](https://github.com/localhosthermit/Almost-Arc/releases/latest)** · [almostarc.net](https://almostarc.net) · [What's new](https://almostarc.net/#whats-new)
 
 <!-- Screenshot or GIF of Zen with Almost Arc goes here, e.g.
 <p align="center"><img src="assets/screenshot.png" alt="Zen Browser with Almost Arc" width="900"></p>
@@ -29,7 +29,7 @@ Built and tested on **Zen 1.24.1b (Firefox 159), macOS 13 or later**. Linux most
 
 ### The installer (easiest, macOS)
 
-1. Download **Almost-Arc-for-Zen-X.Y.Z.pkg** from the [latest release](https://github.com/shree-venkatesh/Almost-Arc/releases/latest).
+1. Download **Almost-Arc-for-Zen-X.Y.Z.pkg** from the [latest release](https://github.com/localhosthermit/Almost-Arc/releases/latest).
 2. Open it. The installer isn't signed by Apple yet, so the first time macOS says it can't verify it:
    1. Click **Done** (not Move to Trash).
    2. Open **System Settings → Privacy & Security**.
@@ -48,7 +48,7 @@ If you don't have Zen, the installer downloads the official Zen from [Zen's own 
 If Zen is open, `almost-arc install` asks to quit it and opens it again afterwards.
 
 ```bash
-brew install shree-venkatesh/tap/almost-arc
+brew install localhosthermit/tap/almost-arc
 almost-arc install
 ```
 
@@ -72,7 +72,7 @@ This downloads the latest release into `~/.almost-arc` and adds the `almost-arc`
 
 1. Install [Sine](https://github.com/CosmoCreeper/Sine).
 2. Zen → Settings → Sine Mods → Sine settings → enable **installing JS from unofficial sources**.
-3. Paste `shree-venkatesh/Almost-Arc` into the box under the marketplace and install it.
+3. Paste `localhosthermit/Almost-Arc` into the box under the marketplace and install it.
 4. In the mod's settings, set the recommended options: single toolbar **off**, hide toolbar in compact mode **off**, floating address bar **Always**, hide www. **on**, and auto-PiP to taste.
 5. Restart Zen.
 
@@ -86,7 +86,7 @@ Sine keeps the mod updated; the rest of this page's update steps don't apply.
 On macOS it asks to quit Zen if it's open. On Linux, quit Zen first.
 
 ```bash
-git clone https://github.com/shree-venkatesh/Almost-Arc.git
+git clone https://github.com/localhosthermit/Almost-Arc.git
 cd Almost-Arc
 ./install.sh
 ```
@@ -172,7 +172,7 @@ Moves between spaces, and creating or deleting folders, aren't undone.
 
 ## Feedback
 
-Found a bug or have an idea? [Send feedback](https://tally.so/r/q5DNBY) with a short form (no account needed), or [open an issue](https://github.com/shree-venkatesh/Almost-Arc/issues) if you have a GitHub account.
+Found a bug or have an idea? [Send feedback](https://tally.so/r/q5DNBY) with a short form (no account needed), or [open an issue](https://github.com/localhosthermit/Almost-Arc/issues) if you have a GitHub account.
 
 ## For developers
 
@@ -226,7 +226,7 @@ The sizes and colors are CSS variables at the top of `chrome.css`:
 
 ## License
 
-Copyright (c) 2026 shree-venkatesh.
+Copyright (c) 2026 Localhost Hermit.
 
 Almost Arc is licensed under the [Mozilla Public License 2.0](LICENSE), the same license as Zen and Firefox.
 

@@ -20,7 +20,7 @@
 main() {
   set -euo pipefail
 
-  local REPO="shree-venkatesh/Almost-Arc"
+  local REPO="localhosthermit/Almost-Arc"
   local SITE="https://almostarc.net"
   local ROOT="$HOME/.almost-arc"
   local BIN_DIR="${ALMOST_ARC_BIN_DIR:-/usr/local/bin}"

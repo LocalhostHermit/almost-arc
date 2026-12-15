@@ -2,10 +2,10 @@
 
 Almost Arc makes Zen Browser look and behave like Arc. It ships as a Sine mod
 (`theme.json`) and can also be installed without Sine via `./install.sh`, or via
-Homebrew (`brew install shree-venkatesh/tap/almost-arc`, formula in the
-`shree-venkatesh/homebrew-tap` repo; it wraps `install.sh` / `uninstall.sh` as
+Homebrew (`brew install localhosthermit/tap/almost-arc`, formula in the
+`localhosthermit/homebrew-tap` repo; it wraps `install.sh` / `uninstall.sh` as
 `almost-arc install|update|uninstall`, `--beta` for the newest tag).
-License: MPL-2.0. Author: shree-venkatesh. Target: Zen 1.24.x (Firefox 159) on
+License: MPL-2.0. Author: localhosthermit. Target: Zen 1.24.x (Firefox 159) on
 macOS (Apple Silicon); Linux is best-effort, Windows is unsupported.
 
 ## Repo layout
@@ -41,7 +41,7 @@ macOS (Apple Silicon); Linux is best-effort, Windows is unsupported.
 | `pkg/` | "Almost Arc for Zen" macOS installer. `build.sh <version> <tarball> <out.pkg>` (macOS only; unsigned unless `PKG_SIGN_IDENTITY`) packs the release tarball + `site/install.sh` into `/Library/Application Support/Almost Arc/pkg`. `scripts/preinstall` asks to quit Zen (AppleScript quit, never force). `scripts/postinstall` (root): stops first with a dialog when Almost Arc is installed with Homebrew (`/opt/homebrew/opt/almost-arc` or `/usr/local/opt/almost-arc`; the curl installer would refuse later with only Installer's generic error, owner 2026-12-02), then runs the release's `get-zen.sh <user>` (Zen if missing, profile if none; its `Error:` line becomes the dialog), installs loader + icon + `/usr/local/bin/almost-arc`, then runs `site/install.sh` as the console user with `ALMOST_ARC_TARBALL`/`ALMOST_ARC_VERSION`/`ALMOST_ARC_ICON=0`, then clears the startup cache. `distribution.xml`: `rootVolumeOnly` (no destination page), no license page, logo background built by `build.sh`; welcome/conclusion pages are HTML converted to RTF by `textutil` (Installer shows HTML as source). macOS ships bash 3.2: no empty arrays under `set -u` |
 | `.github/workflows/pkg.yml` | On fresh macOS runners (no Zen): job `pkg` builds the .pkg, installs it, checks files, Zen launches, installs again, attaches it to every Release / pre-release; job `terminal` runs `./install.sh` (the Homebrew / curl / git path) and checks. Also weekly, to catch Zen changing its download |
 | `.github/workflows/pages.yml` | Deploys `site/` to GitHub Pages on pushes to `main` that touch it |
-| `.github/workflows/update-homebrew.yml` | On every Release / pre-release, attaches `almost-arc-X.Y.Z.tar.gz` (counted downloads; on a promotion it reads the SHA-256 GitHub records instead of downloading the file, so the count stays clean); on full Releases, points the formula in `shree-venkatesh/homebrew-tap` at it |
+| `.github/workflows/update-homebrew.yml` | On every Release / pre-release, attaches `almost-arc-X.Y.Z.tar.gz` (counted downloads; on a promotion it reads the SHA-256 GitHub records instead of downloading the file, so the count stays clean); on full Releases, points the formula in `localhosthermit/homebrew-tap` at it |
 
 ## Little Zen (Zen 1.25+)
 
@@ -126,8 +126,8 @@ and pre-release.
 installer and `--beta` download that file, so GitHub counts downloads (it doesn't
 count its automatic "Source code" archives). The count is an internal tracker, not
 shown in the README:
-`gh api repos/shree-venkatesh/Almost-Arc/releases -q '.[]|"\(.tag_name) \([.assets[].download_count]|add // 0)"'`
+`gh api repos/localhosthermit/Almost-Arc/releases -q '.[]|"\(.tag_name) \([.assets[].download_count]|add // 0)"'`
 When only the formula's wrapper changes (e.g. its `--beta`), add or bump `revision N` in the formula, or `brew upgrade` keeps the old wrapper (2026-11-28: the owner's `--beta` still picked plain vX.Y.Z tags and installed 1.2.9); the workflow drops the revision when it moves to a new release. For full Releases only (event `released`), it then points `Formula/almost-arc.rb` in
-`shree-venkatesh/homebrew-tap` at that file. It needs the
+`localhosthermit/homebrew-tap` at that file. It needs the
 `HOMEBREW_TAP_TOKEN` secret (fine-grained token, Contents read/write on the tap
 only). Check the Actions tab; rerun it manually with the tag if it failed.
