@@ -1,0 +1,18 @@
+{
+  "name": "almost-arc",
+  "private": true,
+  "description": "Development tools only. Nothing here is installed for users.",
+  "license": "MPL-2.0",
+  "type": "module",
+  "scripts": {
+    "test": "node --test 'tests/*.test.mjs'",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "eslint": "9.39.5",
+    "globals": "16.5.0",
+    "prettier": "3.10.3"
+  }
+}
