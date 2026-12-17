@@ -9,7 +9,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 // Sine and fx-autoconfig import this module once per browser window.
-import { startFeatures } from "./src/core/features.mjs";
+import { startWindow } from "./src/core/window.mjs";
 import { windowFeatures } from "./src/features/index.mjs";
 
-startFeatures(window, windowFeatures);
+startWindow(window, windowFeatures);

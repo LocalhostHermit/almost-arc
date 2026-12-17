@@ -79,7 +79,8 @@ installed for users.
 1. This plan.
 2. Skeleton: the folders, the entries, the test harness, Prettier + ESLint, CI. It loads
    under Sine and install.sh, and does nothing yet.
-3. `src/core/` and `src/zen/`, with tests.
+3. `src/core/`, with tests. The `src/zen/` adapters come with the first feature that needs
+   each one, so none is written ahead of its use.
 4. Settings (the generated preferences.json and the settings tab) and notices.
 5. Toolbar and the base CSS (card top, pill, buttons, tint, domain-only), and the sidebar.
 6. Tab undo: safeguards first, all of its tests ported.

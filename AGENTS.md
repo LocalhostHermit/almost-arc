@@ -7,18 +7,18 @@ feature, read its section there and the old code (`git show main:<path>`).
 
 ## Layout
 
-| Path                   | What it is                                                                                              |
-| ---------------------- | ------------------------------------------------------------------------------------------------------- |
-| `theme.json`           | Sine manifest: entries, `chrome.css`, `preferences.json`                                                |
-| `almost-arc.uc.mjs`    | Entry for each browser window; starts `windowFeatures`                                                  |
-| `pip.uc.mjs`           | Entry for each Picture-in-Picture window; starts `pipFeatures`                                          |
-| `chrome.css`           | Only `@import`s, one per feature (`src/features/<name>/style.css`)                                      |
-| `preferences.json`     | The one list of settings                                                                                |
-| `src/core/`            | Shared helpers. `features.mjs` starts features, each isolated from the others' errors                   |
-| `src/zen/`             | One small adapter per Zen internal; features don't touch Zen objects directly                           |
-| `src/features/<name>/` | `index.mjs` (default export `{ name, start(win) }`) and `style.css`; listed in `src/features/index.mjs` |
-| `tests/`               | `node --test`, one file per feature or core module                                                      |
-| `docs/`                | The plan and the research behind it                                                                     |
+| Path                   | What it is                                                                                                                                                                                                                                                                                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `theme.json`           | Sine manifest: entries, `chrome.css`, `preferences.json`                                                                                                                                                                                                                                                                                                |
+| `almost-arc.uc.mjs`    | Entry for each browser window; starts `windowFeatures`                                                                                                                                                                                                                                                                                                  |
+| `pip.uc.mjs`           | Entry for each Picture-in-Picture window; starts `pipFeatures`                                                                                                                                                                                                                                                                                          |
+| `chrome.css`           | Only `@import`s, one per feature (`src/features/<name>/style.css`)                                                                                                                                                                                                                                                                                      |
+| `preferences.json`     | The one list of settings                                                                                                                                                                                                                                                                                                                                |
+| `src/core/`            | Shared helpers: `window.mjs` (`startWindow`: `[almost-arc-js]`, the Little Zen guard; `waitFor`), `features.mjs` (starts each feature on its own), `prefs.mjs` (`definePrefs`, `getPref`, `setPref`, `watchPrefs`), `files.mjs` (`jsonFile`: atomic writes, unreadable files moved aside), `log.mjs` (`debugLog`: opt-in `almost-arc-<name>-debug.log`) |
+| `src/zen/`             | One small adapter per Zen internal, added with the first feature that needs it; features don't touch Zen objects directly                                                                                                                                                                                                                               |
+| `src/features/<name>/` | `index.mjs` (default export `{ name, start(win) }`) and `style.css`; listed in `src/features/index.mjs`                                                                                                                                                                                                                                                 |
+| `tests/`               | `node --test`, one file per feature or core module; `tests/fakes/firefox.mjs` fakes `Services.prefs`, `IOUtils`, `PathUtils` and a window                                                                                                                                                                                                               |
+| `docs/`                | The plan and the research behind it                                                                                                                                                                                                                                                                                                                     |
 
 ## Checks
 
@@ -33,7 +33,8 @@ only; nothing from `node_modules` ships.
   the files that ship (Sine downloads the whole repo; install.sh copies it).
 - A feature gets the window it runs in as `start(win)` and uses it, not globals, so tests can
   hand it a fake window.
-- Prefs are namespaced `almost-arc.*`; names and defaults stay as in 1.3.6.
+- Prefs are namespaced `almost-arc.*`; names and defaults stay as in 1.3.6. Each feature declares
+  its own with `definePrefs` when it starts.
 - Every change goes through crdesk review, one CR per piece, in the order of `docs/PLAN.md`.
 
 ## Hard constraints — do not violate

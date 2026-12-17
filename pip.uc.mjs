@@ -9,7 +9,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 // Sine and fx-autoconfig import this module once per Picture-in-Picture window.
-import { startFeatures } from "./src/core/features.mjs";
+import { startWindow } from "./src/core/window.mjs";
 import { pipFeatures } from "./src/features/index.mjs";
 
-startFeatures(window, pipFeatures);
+startWindow(window, pipFeatures);
