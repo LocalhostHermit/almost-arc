@@ -76,11 +76,20 @@ ZEN_ROOT="$H/Library/Application Support/zen"
 REL="$(awk -F= '/^\[Install/{f=1} f&&/^Default=/{print $2; exit}' "$ZEN_ROOT/profiles.ini" 2>/dev/null)"
 if [ -n "$REL" ] && grep -qs '^user_pref("almost-arc.app-icon", "zen");' "$ZEN_ROOT/$REL/prefs.js"; then
   say "Keeping Zen's own icon (your choice in Settings > Almost Arc)"
-elif [ "$(osascript -l JavaScript -e 'function run(a) { ObjC.import("AppKit");
-      var img = $.NSImage.alloc.initWithContentsOfFile(a[0]);
-      return $.NSWorkspace.sharedWorkspace.setIconForFileOptions(img, a[1], 0); }' \
-      "$tmp/app/assets/app-icon.png" "$APP" 2>/dev/null)" = true ]; then
-  say "Set the Almost Arc icon on Zen"
+else
+  had_icon=0; [ -e "$APP/Icon"$'\r' ] && had_icon=1
+  if [ "$(osascript -l JavaScript -e 'function run(a) { ObjC.import("AppKit");
+        var img = $.NSImage.alloc.initWithContentsOfFile(a[0]);
+        return $.NSWorkspace.sharedWorkspace.setIconForFileOptions(img, a[1], 0); }' \
+        "$tmp/app/assets/app-icon.png" "$APP" 2>/dev/null)" = true ]; then
+    say "Set the Almost Arc icon on Zen"
+    # a new icon: restart the Dock, or it shows its cached copy of Zen's icon
+    # (once macOS has written it: restarting it sooner can drop it, as in app-icon.sh)
+    if [ "$had_icon" = 0 ]; then
+      for _ in 1 2 3 4 5 6 7 8 9 10; do [ -e "$APP/Icon"$'\r' ] && break; sleep 0.5; done
+      as_user killall Dock 2>/dev/null || true
+    fi
+  fi
 fi
 CMD="$H/.almost-arc/bin/almost-arc"
 LINK=/usr/local/bin/almost-arc
