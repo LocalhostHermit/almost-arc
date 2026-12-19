@@ -6,9 +6,10 @@
 // the stored color.
 
 import { barStyle } from "./color.mjs";
-import { pageColor } from "./sample.mjs";
+import { pageColor } from "./page-color.mjs";
 
-const SETTLE_MS = [150, 1000, 2500]; // samples after a load; the last one sticks
+// Samples while a page settles; each one shows, the 2.5 s one stays.
+const SETTLE_MS = [150, 1000, 2500];
 const RESTORED_TAB_MS = 60; // a tab selected before it was ever sampled
 const STARTUP_MS = 500;
 
@@ -23,7 +24,8 @@ export default {
     const loading = new WeakSet(); // browsers whose new page isn't sampled yet
     const selected = (browser) => browser === gBrowser.selectedBrowser;
 
-    function show(color) {
+    /** Sets the toolbar's --arc-bar-bg and [arc-tone]; null clears both (the CSS default). */
+    function paintToolbar(color) {
       const bar = wrapper();
       if (!bar) return;
       const style = barStyle(color);
@@ -37,11 +39,11 @@ export default {
     }
 
     /** background: keep going even if the tab isn't selected (to have its color ready). */
-    async function sample(browser, { background = false } = {}) {
+    async function updateTabColor(browser, { background = false } = {}) {
       try {
         const windowGlobal = browser?.browsingContext?.currentWindowGlobal;
         if (!windowGlobal) {
-          if (selected(browser)) show(colors.get(browser) ?? null);
+          if (selected(browser)) paintToolbar(colors.get(browser) ?? null);
           return;
         }
         const color = await pageColor(
@@ -52,17 +54,17 @@ export default {
         );
         if (!color) return;
         colors.set(browser, color);
-        if (selected(browser)) show(color);
+        if (selected(browser)) paintToolbar(color);
       } catch {
         // privileged or unloaded pages can refuse snapshots: keep the last known color
-        if (selected(browser)) show(colors.get(browser) ?? null);
+        if (selected(browser)) paintToolbar(colors.get(browser) ?? null);
       }
     }
 
     gBrowser.tabContainer.addEventListener("TabSelect", () => {
       const browser = gBrowser.selectedBrowser;
-      if (colors.has(browser)) show(colors.get(browser));
-      else win.setTimeout(() => sample(browser), RESTORED_TAB_MS);
+      if (colors.has(browser)) paintToolbar(colors.get(browser));
+      else win.setTimeout(() => updateTabColor(browser), RESTORED_TAB_MS);
     });
 
     gBrowser.addTabsProgressListener({
@@ -78,13 +80,13 @@ export default {
         if ((flags & done) !== done) return;
         loading.delete(browser);
         // A few samples while the page settles (apps like Gmail show a loading
-        // screen first); the last result stays for this page.
+        // screen first); each one shows, the last stays for this page.
         for (const ms of SETTLE_MS) {
-          win.setTimeout(() => sample(browser, { background: !selected(browser) }), ms);
+          win.setTimeout(() => updateTabColor(browser, { background: !selected(browser) }), ms);
         }
       },
     });
 
-    win.setTimeout(() => sample(gBrowser.selectedBrowser), STARTUP_MS);
+    win.setTimeout(() => updateTabColor(gBrowser.selectedBrowser), STARTUP_MS);
   },
 };

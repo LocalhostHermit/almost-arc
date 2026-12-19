@@ -4,7 +4,7 @@
 import { test, describe, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { barStyle, paintedColor, toneOf, GLASS } from "../src/features/toolbar/color.mjs";
-import { pageColor } from "../src/features/toolbar/sample.mjs";
+import { pageColor } from "../src/features/toolbar/page-color.mjs";
 import toolbar from "../src/features/toolbar/index.mjs";
 
 const STOP = 0x10;
@@ -232,7 +232,7 @@ describe("when it samples", () => {
     assert.equal(w.tone, "dark");
   });
 
-  test("a page load: three samples while it settles, the last one sticks", async () => {
+  test("a page load: three samples while it settles, each one shows, the last one stays", async () => {
     const page1 = tab([255, 255, 255]);
     const w = window([page1]);
     toolbar.start(w.win);
