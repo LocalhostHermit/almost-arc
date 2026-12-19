@@ -63,10 +63,10 @@ function control(doc, item) {
  * Adds the tab and its page to an about:preferences document.
  *
  * @param {Document} doc
- * @param {object[]} settings  preferences.json
+ * @param {{ list: object[], css: string }} files  preferences.json and app-icon.css
  * @returns {boolean} false if the page isn't ready for it or already has it
  */
-export function buildPane(doc, settings, { mac = isMac() } = {}) {
+export function buildPane(doc, { list, css }, { mac = isMac() } = {}) {
   const nav = doc.getElementById("categories");
   const main = doc.getElementById("mainPrefPane");
   const win = doc.defaultView;
@@ -93,12 +93,12 @@ export function buildPane(doc, settings, { mac = isMac() } = {}) {
   heading.appendChild(h1);
   main.appendChild(heading);
 
-  if (mac) appIconGroup(doc, main); // first: it's the one people look for
+  if (mac) appIconGroup(doc, main, css); // first: it's the one people look for
 
   // one group per separator in the list
   const updates = new Map(); // pref -> [update()]
   let group = null;
-  for (const item of settings) {
+  for (const item of list) {
     if (item.type === "separator") {
       group = addGroup(doc, main, plain(item.label));
       continue;

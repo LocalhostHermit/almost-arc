@@ -59,22 +59,6 @@ async function iconDataUrl(dir) {
   return `data:image/png;base64,${btoa(binary)}`;
 }
 
-const CSS = `
-  .arc-icon-choices { gap: 12px; margin-block: 8px 4px; }
-  .arc-icon-choice {
-    align-items: center; gap: 8px; padding: 12px 18px 10px; cursor: pointer;
-    border: 2px solid transparent; border-radius: 14px;
-  }
-  .arc-icon-choice:hover { background: color-mix(in srgb, currentColor 7%, transparent); }
-  .arc-icon-choice[selected] { border-color: var(--in-content-accent-color, AccentColor); }
-  .arc-icon-choice:focus-visible { outline: 2px solid var(--in-content-focus-outline-color, AccentColor); outline-offset: 2px; }
-  .arc-icon-choice > img { width: 72px; height: 72px; object-fit: contain; box-sizing: border-box; }
-  /* Zen's logo fills its square; app-icon.png has macOS's icon margin (824 of 1024) */
-  .arc-icon-choice[data-value="zen"] > img { padding: 7px; }
-  .arc-icon-choices[disabled] { opacity: .55; }
-  .arc-icon-choices[disabled] > .arc-icon-choice { cursor: default; background: none; }
-`;
-
 /** Runs app-icon.sh; resolves with its exit code and last line of output. */
 async function runAppIcon(dir, choice, bundle) {
   let output = "";
@@ -104,15 +88,16 @@ async function runAppIcon(dir, choice, bundle) {
 /**
  * The "App icon" group: two tiles, Almost Arc's icon and Zen's.
  *
+ * @param {string} css  app-icon.css
  * @returns {Promise<void>} resolves when the tiles show the current icon
  */
-export function appIconGroup(doc, main) {
+export function appIconGroup(doc, main, css) {
   const group = addGroup(doc, main, "App icon");
   const description = doc.createXULElement("description");
   description.className = "description-deemphasized";
   description.textContent = "Zen's icon in the Dock and Finder.";
   const style = doc.createElement("style");
-  style.textContent = CSS;
+  style.textContent = css;
 
   const tiles = doc.createXULElement("hbox");
   tiles.className = "arc-icon-choices";

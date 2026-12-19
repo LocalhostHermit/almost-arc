@@ -7,13 +7,15 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { install, fakeWindow } from "./fakes/firefox.mjs";
 import { fakeDocument } from "./fakes/dom.mjs";
-import settings, { SETTINGS_URL } from "../src/features/settings/index.mjs";
+import settings, { SETTINGS_URL, CSS_URL } from "../src/features/settings/index.mjs";
 import { buildPane } from "../src/features/settings/pane.mjs";
 import { appIconGroup, ICON_PREF } from "../src/features/settings/app-icon.mjs";
 import { PANE } from "../src/features/settings/group.mjs";
 
 const LIST_URL = new URL("../preferences.json", import.meta.url);
 const LIST = JSON.parse(readFileSync(LIST_URL, "utf8"));
+const CSS = readFileSync(CSS_URL, "utf8");
+const FILES = { list: LIST, css: CSS };
 
 let fakes;
 let ran; // Subprocess.call options
@@ -78,7 +80,7 @@ test("preferences.json holds only what the tab can show", () => {
 
 test("the tab goes right after Zen's Mods, and its pane is registered", () => {
   const doc = preferencesPage();
-  assert.equal(buildPane(doc, LIST, { mac: false }), true);
+  assert.equal(buildPane(doc, FILES, { mac: false }), true);
   const nav = doc.getElementById("categories");
   assert.deepEqual(
     nav.children.map((el) => el.id),
@@ -93,7 +95,7 @@ test("the tab goes right after Zen's Mods, and its pane is registered", () => {
 
 test("one group per separator, titled without the ** markup", () => {
   const doc = preferencesPage();
-  buildPane(doc, LIST, { mac: false });
+  buildPane(doc, FILES, { mac: false });
   const titles = doc.all("h2").map((h2) => h2.textContent);
   assert.deepEqual(
     titles,
@@ -105,7 +107,7 @@ test("one group per separator, titled without the ** markup", () => {
 test("a checkbox shows the pref, its default when unset, and writes the pref", () => {
   fakes.Services.prefs.setBoolPref("almost-arc.tab-undo", false);
   const doc = preferencesPage();
-  buildPane(doc, LIST, { mac: false });
+  buildPane(doc, FILES, { mac: false });
   assert.equal(checkbox(doc, "almost-arc.tab-undo").checked, false);
   assert.equal(checkbox(doc, "almost-arc.easel").checked, true); // unset: defaultValue
 
@@ -117,7 +119,7 @@ test("a checkbox shows the pref, its default when unset, and writes the pref", (
 
 test("the page follows changes made elsewhere, until it closes", () => {
   const doc = preferencesPage();
-  buildPane(doc, LIST, { mac: false });
+  buildPane(doc, FILES, { mac: false });
   fakes.Services.prefs.setBoolPref("almost-arc.domain-only", true);
   assert.equal(checkbox(doc, "almost-arc.domain-only").checked, true);
 
@@ -128,7 +130,7 @@ test("the page follows changes made elsewhere, until it closes", () => {
 test("the dropdown shows and writes a string pref", () => {
   fakes.Services.prefs.setStringPref("zen.urlbar.behavior", "float");
   const doc = preferencesPage();
-  buildPane(doc, LIST, { mac: false });
+  buildPane(doc, FILES, { mac: false });
   const [list] = doc.all("menulist");
   assert.equal(list.value, "float");
   list.value = "normal";
@@ -138,46 +140,48 @@ test("the dropdown shows and writes a string pref", () => {
 
 test("a page that already has the tab, or isn't ready, is left alone", () => {
   const doc = preferencesPage();
-  assert.equal(buildPane(doc, LIST, { mac: false }), true);
-  assert.equal(buildPane(doc, LIST, { mac: false }), false);
+  assert.equal(buildPane(doc, FILES, { mac: false }), true);
+  assert.equal(buildPane(doc, FILES, { mac: false }), false);
   assert.equal(doc.getElementById("categories").children.length, 2);
-  assert.equal(buildPane(fakeDocument({ view: {} }), LIST, { mac: false }), false);
+  assert.equal(buildPane(fakeDocument({ view: {} }), FILES, { mac: false }), false);
 });
 
-test("the App icon group shows only on macOS, first", () => {
+test("the App icon group shows only on macOS, first, styled by app-icon.css", () => {
   const off = preferencesPage();
-  buildPane(off, LIST, { mac: false });
+  buildPane(off, FILES, { mac: false });
   assert.ok(!off.all("h2").some((h2) => h2.textContent === "App icon"));
 
   const on = preferencesPage();
-  buildPane(on, LIST, { mac: true });
+  buildPane(on, FILES, { mac: true });
   assert.equal(on.all("h2")[0].textContent, "App icon");
+  assert.equal(on.all("style")[0].textContent, CSS);
 });
 
 // ---- start(): reading the list and watching for about:preferences ----
 
-function browserWindow(list = LIST) {
+function browserWindow() {
   const win = fakeWindow();
   const root = fakeDocument().createElement("windowroot");
   win.windowRoot = root;
   let resolve;
-  const body = new Promise((r) => (resolve = r));
+  const sent = new Promise((r) => (resolve = r));
   win.fetched = [];
   win.fetch = async (url) => {
     win.fetched.push(String(url));
-    return { json: () => body };
+    await sent;
+    return { json: async () => LIST, text: async () => CSS };
   };
-  win.sendList = () => resolve(list);
+  win.sendList = () => resolve();
   return win;
 }
 const load = (win, doc) => win.windowRoot.dispatch("DOMContentLoaded", { target: doc });
 
-test("start reads preferences.json and adds the tab to each settings page", async () => {
+test("start reads preferences.json and app-icon.css and adds the tab to each settings page", async () => {
   const win = browserWindow();
   const started = settings.start(win);
   win.sendList();
   await started;
-  assert.deepEqual(win.fetched, [String(SETTINGS_URL)]);
+  assert.deepEqual(win.fetched, [String(SETTINGS_URL), String(CSS_URL)]);
 
   const page = preferencesPage();
   load(win, page);
@@ -213,7 +217,7 @@ test("start sets the app icon's default", async () => {
 async function iconGroup({ installed = true } = {}) {
   if (installed) fakes.IOUtils.files.set("/profile/chrome/almost-arc-app/app-icon.sh", "");
   const doc = fakeDocument({ ids: ["mainPrefPane"] });
-  const ready = appIconGroup(doc, doc.getElementById("mainPrefPane"));
+  const ready = appIconGroup(doc, doc.getElementById("mainPrefPane"), CSS);
   await ready;
   const tiles = doc.all("hbox").find((el) => el.className === "arc-icon-choices");
   const status = doc.all("description").at(-1);

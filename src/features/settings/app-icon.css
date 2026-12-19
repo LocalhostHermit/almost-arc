@@ -1,0 +1,41 @@
+/* The App icon tiles on the Almost Arc settings page (about:preferences). */
+
+.arc-icon-choices {
+  gap: 12px;
+  margin-block: 8px 4px;
+}
+.arc-icon-choice {
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px 10px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  border-radius: 14px;
+}
+.arc-icon-choice:hover {
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+.arc-icon-choice[selected] {
+  border-color: var(--in-content-accent-color, AccentColor);
+}
+.arc-icon-choice:focus-visible {
+  outline: 2px solid var(--in-content-focus-outline-color, AccentColor);
+  outline-offset: 2px;
+}
+.arc-icon-choice > img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  box-sizing: border-box;
+}
+/* Zen's logo fills its square; app-icon.png has macOS's icon margin (824 of 1024) */
+.arc-icon-choice[data-value="zen"] > img {
+  padding: 7px;
+}
+.arc-icon-choices[disabled] {
+  opacity: 0.55;
+}
+.arc-icon-choices[disabled] > .arc-icon-choice {
+  cursor: default;
+  background: none;
+}
