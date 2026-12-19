@@ -68,6 +68,11 @@ class FakeElement {
   append(...children) {
     for (const child of children) this.appendChild(child);
   }
+  prepend(node) {
+    node.remove();
+    this.children.unshift(node);
+    node.parentNode = this;
+  }
   before(node) {
     const parent = this.parentNode;
     node.remove();
@@ -93,6 +98,9 @@ class FakeElement {
   get nextElementSibling() {
     const siblings = this.parentNode?.children ?? [];
     return siblings[siblings.indexOf(this) + 1] ?? null;
+  }
+  get firstElementChild() {
+    return this.children[0] ?? null;
   }
   get lastElementChild() {
     return this.children.at(-1) ?? null;

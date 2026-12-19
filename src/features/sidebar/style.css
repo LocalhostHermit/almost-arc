@@ -1,0 +1,69 @@
+/* The sidebar, like Arc: the hidden (compact) sidebar runs the window's full
+   height with the window buttons in it (index.mjs moves them), and Essentials
+   are light frosted tiles. */
+
+:root {
+  /* ---- tweak these ---- */
+  --arc-tile-bg: rgba(255, 255, 255, 0.14);
+  --arc-tile-hover-bg: rgba(255, 255, 255, 0.22);
+  --arc-tile-selected-bg: rgba(255, 255, 255, 0.36);
+  --arc-tile-selected-border: rgba(255, 255, 255, 0.7);
+}
+
+/* ---------- Hidden (compact) sidebar ---------- */
+:root[arc-compact-sidebar="true"][zen-compact-mode="true"]:not([zen-single-toolbar="true"]) {
+  /* The pop-out sidebar runs the window's full height (Zen subtracts the toolbar's) */
+  #navigator-toolbox:not([animate="true"]) {
+    margin-top: 0 !important;
+    top: calc(var(--zen-compact-float) / 2) !important;
+    bottom: calc(var(--zen-compact-float) / 2) !important;
+    height: calc(100% - var(--zen-compact-float)) !important;
+  }
+  #zen-sidebar-top-buttons .titlebar-buttonbox-container {
+    opacity: 1 !important;
+  }
+}
+
+/* The toolbar's sidebar button (index.mjs adds it); only in compact mode */
+#almost-arc-sidebar-toggle {
+  list-style-image: url("chrome://browser/skin/zen-icons/sidebar.svg");
+}
+:root:not([arc-compact-sidebar="true"]) #almost-arc-sidebar-toggle,
+:root:not([zen-compact-mode="true"]) #almost-arc-sidebar-toggle {
+  display: none;
+}
+/* Its icon at the toolbar's icon size (--arc-toolbar-icon-size, toolbar/style.css).
+   Zen's own compact mode button in the pop-out sidebar keeps Zen's size. */
+:root:not([almost-arc-off])
+  toolbarbutton[command="cmd_toggleCompactModeIgnoreHover"]
+  > .toolbarbutton-icon {
+  width: calc(var(--arc-toolbar-icon-size) + 2 * var(--toolbarbutton-inner-padding)) !important;
+  height: calc(var(--arc-toolbar-icon-size) + 2 * var(--toolbarbutton-inner-padding)) !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  min-height: 0 !important;
+  max-height: none !important;
+}
+
+/* ---------- Essentials tiles ----------
+   Light frosted tiles; the selected one gets a brighter fill and a light outline
+   instead of Zen's blurred favicon background. */
+:root:not([almost-arc-off]) .tabbrowser-tab[zen-essential="true"] {
+  &:not([visuallyselected], [multiselected="true"]) .tab-background {
+    background: var(--arc-tile-bg) !important;
+    transition: background-color 0.12s ease;
+  }
+  &:not([visuallyselected]):hover .tab-background {
+    background: var(--arc-tile-hover-bg) !important;
+  }
+  &[visuallyselected] > .tab-stack > .tab-background {
+    background: var(--arc-tile-selected-bg) !important;
+    box-shadow:
+      inset 0 0 0 1.5px var(--arc-tile-selected-border),
+      0 2px 8px rgba(0, 0, 0, 0.15) !important;
+    &::before,
+    &::after {
+      display: none !important; /* Zen's blurred favicon and tinted layer */
+    }
+  }
+}
