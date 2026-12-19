@@ -86,10 +86,8 @@ export default {
       undo();
     }
 
-    // An easel tab is a page in Zen's own process: its keys skip Zen's window
-    // and only pass windowRoot. They're Zen's only when you last clicked outside
-    // the easel (the page then has data-keys="browser"); otherwise Cmd+Z undoes
-    // the drawing.
+    // An easel page's keys reach only windowRoot. Cmd+Z there is a tab undo after
+    // a click outside the easel (data-keys="browser"); otherwise it's the easel's.
     const easelPage = (event) => {
       const doc = event.target?.ownerDocument ?? event.target;
       return String(doc?.documentURI ?? "").startsWith(EASEL) ? doc : null;
