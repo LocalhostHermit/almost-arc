@@ -1,8 +1,9 @@
 // Zen's spaces (gZenWorkspaces) and their themes, edited in Zen's color picker
 // (gZenThemePicker).
 
-/** The color picker's panel. */
+/** The color picker's panel, and its pages of preset swatches. */
 export const THEME_PANEL = "PanelUI-zen-gradient-generator";
+export const PRESETS = "PanelUI-zen-gradient-generator-color-pages";
 
 /** The space whose theme the picker is editing, or null. */
 export function editedSpace(win) {
@@ -21,4 +22,10 @@ export function setSpaceTheme(win, uuid, theme) {
   win.gZenWorkspaces.saveWorkspace?.(space);
   win.gZenThemePicker?.onWorkspaceChange?.(space);
   return true;
+}
+
+/** Paints the current space's theme again (after something changed how it's painted). */
+export function repaintActiveSpace(win) {
+  const space = win.gZenWorkspaces?.getActiveWorkspace?.();
+  if (space) win.gZenThemePicker?.onWorkspaceChange?.(space, true);
 }

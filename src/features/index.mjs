@@ -1,6 +1,7 @@
 // Every feature, in start order. A feature is a module whose default export is
 // { name, start(win) }; see src/core/features.mjs.
 
+import colorWheel from "./color-wheel/index.mjs";
 import notices from "./notices/index.mjs";
 import settings from "./settings/index.mjs";
 import sidebar from "./sidebar/index.mjs";
@@ -8,7 +9,7 @@ import tabUndo from "./tab-undo/index.mjs";
 import toolbar from "./toolbar/index.mjs";
 
 /** Features for each browser window (almost-arc.uc.mjs). */
-export const windowFeatures = [settings, notices, toolbar, sidebar, tabUndo];
+export const windowFeatures = [settings, notices, toolbar, sidebar, tabUndo, colorWheel];
 
 /** Features for each Picture-in-Picture window (pip.uc.mjs). */
 export const pipFeatures = [];
