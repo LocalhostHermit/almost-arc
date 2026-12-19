@@ -1,7 +1,3 @@
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 // Prefs. Each feature declares the prefs it owns, with their defaults, through
 // definePrefs(); the defaults go on the default branch, so they show in
 // about:config for every install method and a user's own value always wins.

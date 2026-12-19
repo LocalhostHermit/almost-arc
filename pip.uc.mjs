@@ -4,10 +4,6 @@
 // @include        chrome://global/content/pictureinpicture/player.xhtml
 // ==/UserScript==
 
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 // Sine and fx-autoconfig import this module once per Picture-in-Picture window.
 import { startWindow } from "./src/core/window.mjs";
 import { pipFeatures } from "./src/features/index.mjs";

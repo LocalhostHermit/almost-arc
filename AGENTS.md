@@ -28,7 +28,7 @@ only; nothing from `node_modules` ships.
 
 ## Conventions
 
-- Every file keeps its MPL-2.0 header.
+- No license header in files; `LICENSE` (MPL-2.0) at the root covers the repo.
 - ES modules with explicit relative `.mjs` imports; no build step. The files in the repo are
   the files that ship (Sine downloads the whole repo; install.sh copies it).
 - A feature gets the window it runs in as `start(win)` and uses it, not globals, so tests can

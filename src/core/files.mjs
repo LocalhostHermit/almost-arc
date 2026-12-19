@@ -1,7 +1,3 @@
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 // JSON files in the profile folder (saved themes, easels ...). Writes are atomic
 // (a temporary file, then a rename), so a crash never leaves half a file. A file
 // that can't be read is moved aside as <name>.broken-<time>, never written over.
