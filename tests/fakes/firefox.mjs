@@ -111,6 +111,12 @@ function fakeIOUtils() {
       files.delete(from);
     },
     makeDirectory: async (path) => void dirs.add(path),
+    copy: async (from, to) => {
+      if (!files.has(from)) throw missing(from);
+      files.set(to, files.get(from));
+    },
+    getChildren: async (dir) => [...files.keys()].filter((path) => path.startsWith(`${dir}/`)),
+    remove: async (path) => void files.delete(path),
   };
 }
 
