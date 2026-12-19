@@ -1,6 +1,7 @@
 // Every feature, in start order. A feature is a module whose default export is
 // { name, start(win) }; see src/core/features.mjs.
 
+import autoPip from "./auto-pip/index.mjs";
 import colorWheel from "./color-wheel/index.mjs";
 import notices from "./notices/index.mjs";
 import peek from "./peek/index.mjs";
@@ -22,6 +23,7 @@ export const windowFeatures = [
   savedThemes,
   spaceScroll,
   peek,
+  autoPip,
 ];
 
 /** Features for each Picture-in-Picture window (pip.uc.mjs). */
