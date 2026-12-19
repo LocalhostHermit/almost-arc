@@ -57,6 +57,32 @@
     z-index: -1;
   }
 
+  /* ---------- Page-matched tint (set by index.mjs; colors in color.mjs) ---------- */
+  #zen-appcontent-navbar-wrapper[arc-tone="dark"] {
+    color-scheme: dark;
+    color: #f2f2f2 !important;
+    --arc-bar-divider: rgba(255, 255, 255, 0.08);
+    --arc-url-hover-bg: rgba(255, 255, 255, 0.08);
+    --arc-url-focus-bg: rgba(255, 255, 255, 0.12);
+  }
+  #zen-appcontent-navbar-wrapper[arc-tone="light"] {
+    color-scheme: light;
+    color: #1c1c1c !important;
+    --arc-bar-divider: rgba(0, 0, 0, 0.08);
+    --arc-url-hover-bg: rgba(0, 0, 0, 0.06);
+    --arc-url-focus-bg: rgba(0, 0, 0, 0.08);
+  }
+  #zen-appcontent-navbar-wrapper[arc-tone] #nav-bar {
+    --toolbar-color: currentColor !important;
+    --toolbarbutton-icon-fill: currentColor !important;
+    --toolbar-field-text-color: currentColor !important;
+    color: inherit !important;
+  }
+  /* New tab / transparent pages: translucent card top, divider kept (like Arc) */
+  #zen-appcontent-navbar-wrapper[arc-tone="theme"] {
+    --arc-bar-divider: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.08));
+  }
+
   &[zen-right-side="true"] #zen-appcontent-navbar-wrapper {
     margin: var(--zen-element-separation) 0 0 var(--zen-element-separation) !important;
   }
