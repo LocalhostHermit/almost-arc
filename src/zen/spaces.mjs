@@ -47,3 +47,26 @@ export function putThemeOnSpace(win, space, theme) {
     Services.obs.notifyObservers(null, "zen-space-gradient-update");
   }
 }
+
+/**
+ * Space switching, as Zen's sidebar wheel handler sees it (ZenSpaceManager.mjs
+ * #setupSidebarHandlers, Zen 1.24.3b); null when spaces are off.
+ */
+export function spaceSwitcher(win) {
+  const spaces = win.gZenWorkspaces;
+  if (!spaces || spaces.privateWindowOrDisabled || !spaces.workspaceEnabled) return null;
+  return {
+    /** Zen's modifier key for vertical-wheel switching: "ctrl", "alt", "shift", "meta". */
+    modifier: spaces.activationMethod ?? "ctrl",
+    naturalScroll: Boolean(spaces.naturalScroll),
+    busy: Boolean(spaces.isChangingWorkspace),
+    /** { index, count } of the active space, or null. */
+    position() {
+      const list = spaces.getWorkspaces();
+      const index = Array.isArray(list) ? list.indexOf(spaces.getActiveWorkspace()) : -1;
+      return index < 0 ? null : { index, count: list.length };
+    },
+    /** One space further (offset 1 or -1), never wrapping around. */
+    step: (offset) => spaces.changeWorkspaceShortcut(offset, false, true),
+  };
+}

@@ -6,6 +6,7 @@ import notices from "./notices/index.mjs";
 import savedThemes from "./saved-themes/index.mjs";
 import settings from "./settings/index.mjs";
 import sidebar from "./sidebar/index.mjs";
+import spaceScroll from "./space-scroll/index.mjs";
 import tabUndo from "./tab-undo/index.mjs";
 import toolbar from "./toolbar/index.mjs";
 
@@ -18,6 +19,7 @@ export const windowFeatures = [
   tabUndo,
   colorWheel,
   savedThemes,
+  spaceScroll,
 ];
 
 /** Features for each Picture-in-Picture window (pip.uc.mjs). */
