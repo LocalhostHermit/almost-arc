@@ -13,6 +13,18 @@ class FakeElement {
     this.dataset = {};
     this.hidden = false;
     this.textContent = "";
+    this.rect = { left: 0, right: 0, width: 0 };
+    const props = new Map();
+    this.style = {
+      setProperty: (name, value) => props.set(name, value),
+      getPropertyValue: (name) => props.get(name) ?? "",
+      removeProperty: (name) => props.delete(name),
+    };
+  }
+
+  /** Its `rect`: set it in a test to lay the element out. */
+  getBoundingClientRect() {
+    return this.rect;
   }
 
   get id() {
@@ -56,6 +68,12 @@ class FakeElement {
   append(...children) {
     for (const child of children) this.appendChild(child);
   }
+  before(node) {
+    const parent = this.parentNode;
+    node.remove();
+    parent.children.splice(parent.children.indexOf(this), 0, node);
+    node.parentNode = parent;
+  }
   after(node) {
     const parent = this.parentNode;
     node.remove();
@@ -67,6 +85,21 @@ class FakeElement {
     const siblings = this.parentNode.children;
     siblings.splice(siblings.indexOf(this), 1);
     this.parentNode = null;
+  }
+
+  get parentElement() {
+    return this.parentNode;
+  }
+  get nextElementSibling() {
+    const siblings = this.parentNode?.children ?? [];
+    return siblings[siblings.indexOf(this) + 1] ?? null;
+  }
+  get lastElementChild() {
+    return this.children.at(-1) ?? null;
+  }
+  contains(node) {
+    for (const el of this.walk()) if (el === node) return true;
+    return false;
   }
 
   /** Only ".class" selectors. */
@@ -107,6 +140,8 @@ export function fakeDocument({ uri = "about:blank", ids = [], view = {} } = {}) 
   const doc = { documentURI: uri, activeElement: null, defaultView: view };
   doc.createElement = (tag) => new FakeElement(doc, tag);
   doc.createXULElement = (tag) => new FakeElement(doc, tag);
+  doc.createElementNS = (_namespace, tag) => new FakeElement(doc, tag);
+  doc.documentElement = doc.createElement("html");
   doc.body = doc.createElement("body");
   doc.getElementById = (id) => {
     for (const el of doc.body.walk()) if (el.id === id) return el;

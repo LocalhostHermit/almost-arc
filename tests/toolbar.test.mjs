@@ -5,7 +5,7 @@ import { test, describe, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { barStyle, paintedColor, toneOf, GLASS } from "../src/features/toolbar/color.mjs";
 import { pageColor } from "../src/features/toolbar/page-color.mjs";
-import toolbar from "../src/features/toolbar/index.mjs";
+import tint from "../src/features/toolbar/tint.mjs";
 
 const STOP = 0x10;
 const IS_WINDOW = 0x80000;
@@ -226,7 +226,7 @@ describe("when it samples", () => {
   test("the current tab at startup", async () => {
     const red = tab([200, 0, 0]);
     const w = window([red]);
-    toolbar.start(w.win);
+    tint.start(w.win);
     assert.deepEqual(await runTimers(), [500]);
     assert.equal(w.color, "rgb(200 0 0)");
     assert.equal(w.tone, "dark");
@@ -235,7 +235,7 @@ describe("when it samples", () => {
   test("a page load: a sample every 500 ms from 150 ms while it settles, each one shows, the last one stays", async () => {
     const page1 = tab([255, 255, 255]);
     const w = window([page1]);
-    toolbar.start(w.win);
+    tint.start(w.win);
     await runTimers();
     page1.color = [0, 0, 0]; // the page changes as it loads
     w.load(page1);
@@ -246,7 +246,7 @@ describe("when it samples", () => {
   test("never while you browse: no samples for #hash and app route changes", async () => {
     const page1 = tab([255, 255, 255]);
     const w = window([page1]);
-    toolbar.start(w.win);
+    tint.start(w.win);
     await runTimers();
     w.load(page1, { sameDocument: true });
     assert.deepEqual(await runTimers(), []);
@@ -256,7 +256,7 @@ describe("when it samples", () => {
     const red = tab([200, 0, 0]);
     const blue = tab([0, 0, 200]);
     const w = window([red, blue]);
-    toolbar.start(w.win);
+    tint.start(w.win);
     await runTimers();
     w.select(blue);
     await runTimers(); // never sampled: sampled now
@@ -272,7 +272,7 @@ describe("when it samples", () => {
     const red = tab([200, 0, 0]);
     const green = tab([0, 200, 0]);
     const w = window([red, green]);
-    toolbar.start(w.win);
+    tint.start(w.win);
     await runTimers();
     w.load(green);
     await runTimers();
@@ -284,7 +284,7 @@ describe("when it samples", () => {
   test("a page that refuses snapshots keeps its last color", async () => {
     const page1 = tab([10, 20, 30]);
     const w = window([page1]);
-    toolbar.start(w.win);
+    tint.start(w.win);
     await runTimers();
     page1.color = null;
     w.load(page1);
