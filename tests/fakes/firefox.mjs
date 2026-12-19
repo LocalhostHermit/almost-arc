@@ -51,7 +51,10 @@ function fakePrefs() {
     PREF_INT,
     PREF_BOOL,
     ...branch(user, true),
-    getDefaultBranch: () => branch(defaults, false),
+    getDefaultBranch: () => ({
+      ...branch(defaults, false),
+      getBoolPref: (name, fallback) => (defaults.has(name) ? defaults.get(name) : fallback),
+    }),
     getPrefType: (name) => (current(name) === undefined ? PREF_INVALID : typeOf(current(name))),
     getBoolPref: getter(PREF_BOOL),
     getIntPref: getter(PREF_INT),
