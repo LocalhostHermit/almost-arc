@@ -4,6 +4,8 @@
 import { test, describe, beforeEach, afterEach, mock } from "node:test";
 import assert from "node:assert/strict";
 import { install } from "./fakes/firefox.mjs";
+import tabUndo from "../src/features/tab-undo/index.mjs";
+import { History } from "../src/features/tab-undo/history.mjs";
 import {
   armAfterRestore,
   backUpBeforeUndo,
@@ -21,14 +23,20 @@ const flush = async () => {
 };
 
 let fakes;
+let warnings;
+let warn;
 beforeEach(() => {
   fakes = install();
   fakes.IOUtils.files.set(SESSION, "session");
   globalThis.Ci = { nsIDOMWindowUtils: { IME_STATUS_DISABLED: 0 } };
   mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_000_000 });
+  warnings = [];
+  warn = console.warn;
+  console.warn = (...args) => warnings.push(args.join(" "));
 });
 afterEach(() => {
   mock.timers.reset();
+  console.warn = warn;
 });
 
 async function tick(ms) {
@@ -42,6 +50,329 @@ const backups = () =>
   [...fakes.IOUtils.files.keys()].filter((f) =>
     f.startsWith(`${BACKUPS}zen-sessions-before-undo-`),
   );
+
+/**
+ * A Zen window with tabs. opts:
+ *   tabs       open tabs to start with (default 20), urls https://site<i>.test/
+ *   maxClosed  how many closed tabs Firefox remembers (browser.sessionstore.max_tabs_undo)
+ *   prefs      user pref values
+ *   noArm      true: the session restore never finishes
+ *   settle     false: start right after the restore, before the 1.5 s settle time
+ */
+async function load(opts = {}) {
+  const o = { tabs: 20, maxClosed: 25, prefs: {}, settle: true, ...opts };
+  for (const [name, value] of Object.entries(o.prefs))
+    fakes.Services.prefs.setBoolPref(name, value);
+
+  // ---- tabs, folders, Firefox's recently closed list ----
+  const open = []; // the tab strip, in order
+  const closed = []; // recently closed, newest first: { url, index }
+  const calls = []; // what the undo did: pin, unpin, move, group, reopen
+  const groups = new Map();
+  function groupOf(id) {
+    if (!groups.has(id)) {
+      groups.set(id, {
+        id,
+        tabs: [],
+        addTabs(tabs) {
+          for (const tab of tabs) {
+            calls.push(`group ${tab.url} ${id}`);
+            tab.group = this;
+            this.tabs.push(tab);
+          }
+        },
+      });
+    }
+    return groups.get(id);
+  }
+  function makeTab(url, extra = {}) {
+    const attrs = new Set(extra.attrs ?? []);
+    const tab = {
+      url,
+      pinned: Boolean(extra.pinned),
+      group: null,
+      isConnected: true,
+      closing: false,
+      hasAttribute: (name) => attrs.has(name),
+      getAttribute: () => null,
+      linkedBrowser: { currentURI: { spec: url } },
+    };
+    if (extra.group) {
+      tab.group = groupOf(extra.group);
+      tab.group.tabs.push(tab);
+    }
+    return tab;
+  }
+  for (let i = 0; i < o.tabs; i++) open.push(makeTab(`https://site${i}.test/`));
+
+  const tabListeners = {};
+  const gBrowser = {
+    tabContainer: { addEventListener: (type, fn) => (tabListeners[type] ||= []).push(fn) },
+    pinTab: (tab) => {
+      calls.push(`pin ${tab.url}`);
+      tab.pinned = true;
+    },
+    moveTabBefore: (tab, other) => calls.push(`before ${tab.url} ${other.url}`),
+    moveTabAfter: (tab, other) => calls.push(`after ${tab.url} ${other.url}`),
+    getTabGroupById: (id) => groups.get(id) ?? null,
+  };
+  const state = (url) => ({ entries: [{ url }], index: 1 });
+  const SessionStore = {
+    promiseAllWindowsRestored: o.noArm ? new Promise(() => {}) : Promise.resolve(),
+    getTabState: (tab) => JSON.stringify(state(tab.url)),
+    getClosedTabDataForWindow: () => closed.map((c) => ({ state: state(c.url) })),
+    undoCloseTab(_win, i) {
+      const [c] = closed.splice(i, 1);
+      if (!c) return null;
+      const tab = makeTab(c.url);
+      open.splice(Math.min(c.index, open.length), 0, tab);
+      calls.push(`reopen ${c.url}`);
+      return tab;
+    },
+  };
+
+  // ---- the window, keyboard focus, spaces and the theme picker ----
+  const winListeners = {};
+  const focus = { ime: false, element: null };
+  const folders = { _sessionRestoring: false };
+  const win = {
+    gZenFolders: folders,
+    closed: false,
+    AppConstants: { platform: "macosx" },
+    SessionStore,
+    gBrowser,
+    addEventListener: (type, fn) => (winListeners[type] ||= []).push(fn),
+    windowUtils: {
+      get IMEStatus() {
+        return focus.ime ? 1 : 0;
+      },
+    },
+    document: {
+      commandDispatcher: {
+        get focusedElement() {
+          return focus.element;
+        },
+      },
+    },
+    isBlankPageURL: (url) => url === "about:blank" || url === "about:newtab",
+    setTimeout: (fn, ms) => setTimeout(fn, ms),
+    clearTimeout: (id) => clearTimeout(id),
+  };
+
+  tabUndo.start(win);
+  await flush();
+  if (!o.noArm && o.settle) await tick(1600); // session restored, plus the settle time
+
+  const fire = (map, type, event) => (map[type] ?? []).forEach((fn) => fn(event));
+  const input = () => fire(winListeners, "mousedown", { isTrusted: true, type: "mousedown" });
+  // Firefox: a closed tab goes to the top of the recently closed list (capped)
+  function closeTab(tab) {
+    const index = open.indexOf(tab);
+    open.splice(index, 1);
+    tab.isConnected = false;
+    if (tab.url !== "about:blank") {
+      closed.unshift({ url: tab.url, index });
+      closed.length = Math.min(closed.length, o.maxClosed);
+    }
+    fire(tabListeners, "TabClose", { target: tab });
+  }
+
+  return {
+    open,
+    closed,
+    calls,
+    focus,
+    makeTab,
+    backups,
+    get urls() {
+      return open.map((t) => t.url);
+    },
+    /** You close these tabs in one go (one click: Zen's Clear, or a multi-select close). */
+    async userCloses(tabs) {
+      input();
+      for (const tab of [].concat(tabs)) closeTab(tab);
+      await tick(100); // the step ends
+    },
+    /** Something other than you closes a tab (a site, Zen itself). */
+    async closesByItself(tab) {
+      await tick(5000);
+      closeTab(tab);
+      await tick(100);
+    },
+    tick,
+    /** Press Cmd+Z; resolves when the undo is done. Returns whether Cmd+Z was taken. */
+    async cmdZ(target = null) {
+      let taken = false;
+      const event = {
+        key: "z",
+        metaKey: true,
+        ctrlKey: false,
+        shiftKey: false,
+        altKey: false,
+        target,
+        preventDefault: () => (taken = true),
+        stopPropagation() {},
+      };
+      fire(winListeners, "keydown", event);
+      await flush();
+      await tick(600);
+      return taken;
+    },
+  };
+}
+
+const site = (i) => `https://site${i}.test/`;
+
+describe("tab undo: reopening closed tabs", () => {
+  test("Cmd+Z reopens a tab you closed, where it was", async () => {
+    const z = await load({ tabs: 5 });
+    await z.userCloses(z.open[2]);
+    assert.equal(z.open.length, 4);
+    assert.ok(await z.cmdZ());
+    assert.deepEqual(z.urls, [0, 1, 2, 3, 4].map(site));
+  });
+
+  test("Cmd+Z after Zen's Clear reopens every tab it closed, more than 5 too", async () => {
+    const z = await load({ tabs: 14 });
+    const before = z.urls;
+    await z.userCloses(z.open.slice(2)); // Clear closes 12 tabs at once
+    assert.equal(z.open.length, 2);
+    assert.ok(await z.cmdZ());
+    assert.deepEqual(z.urls, before);
+    assert.equal(z.calls.filter((c) => c.startsWith("reopen")).length, 12);
+    assert.deepEqual(warnings, []);
+  });
+
+  test("more than 5 reopened tabs are only reopened: not pinned or put into folders", async () => {
+    const z = await load({ tabs: 0 });
+    for (let i = 0; i < 7; i++) {
+      z.open.push(z.makeTab(`https://pinned${i}.test/`, { pinned: true, group: "work" }));
+    }
+    await z.userCloses([...z.open]);
+    await z.cmdZ();
+    assert.equal(z.open.length, 7);
+    assert.deepEqual(
+      z.calls.filter((c) => !c.startsWith("reopen")),
+      [],
+    );
+  });
+
+  test("5 or fewer reopened tabs go back pinned and into their folder", async () => {
+    const z = await load({ tabs: 0 });
+    for (let i = 0; i < 3; i++) {
+      z.open.push(z.makeTab(`https://pinned${i}.test/`, { pinned: true, group: "work" }));
+    }
+    await z.userCloses([...z.open]);
+    await z.cmdZ();
+    assert.equal(z.calls.filter((c) => c.startsWith("pin")).length, 3);
+    assert.equal(z.calls.filter((c) => c.startsWith("group")).length, 3);
+  });
+
+  test("Clear of more tabs than Firefox remembers reopens the ones it still has", async () => {
+    const z = await load({ tabs: 32, maxClosed: 25 });
+    await z.userCloses(z.open.slice(2)); // 30 closed, Firefox keeps the last 25
+    await z.cmdZ();
+    assert.equal(z.open.length, 2 + 25);
+  });
+
+  test("the session file is backed up before an undo, and only 10 backups are kept", async () => {
+    const z = await load({ tabs: 15 });
+    for (let i = 0; i < 12; i++) {
+      await z.userCloses(z.open[0]);
+      await z.cmdZ();
+      await z.tick(1000);
+    }
+    assert.equal(z.backups().length, 10);
+  });
+
+  test("a big reopen is backed up first too", async () => {
+    const z = await load({ tabs: 14 });
+    await z.userCloses(z.open.slice(2));
+    await z.cmdZ();
+    assert.equal(z.backups().length, 1);
+  });
+});
+
+describe("tab undo: what gets recorded", () => {
+  test("nothing is recorded until Zen has restored the session", async () => {
+    const z = await load({ tabs: 5, noArm: true });
+    await z.userCloses(z.open[0]);
+    assert.equal(await z.cmdZ(), false);
+    assert.equal(z.open.length, 4);
+  });
+
+  test("nothing is recorded in the 1.5 s after the restore", async () => {
+    const z = await load({ tabs: 5, settle: false });
+    await z.userCloses(z.open[0]); // 100 ms after the restore
+    assert.equal(await z.cmdZ(), false);
+    await z.tick(1500);
+    await z.userCloses(z.open[0]);
+    assert.ok(await z.cmdZ());
+    assert.equal(z.open.length, 4, "only the second close came back");
+  });
+
+  test("a tab closed without your input (by a site or Zen) isn't recorded", async () => {
+    const z = await load({ tabs: 5 });
+    await z.closesByItself(z.open[0]);
+    assert.equal(await z.cmdZ(), false);
+  });
+
+  test("a reopen is refused if the last closed tab isn't the one you closed", async () => {
+    const z = await load({ tabs: 5 });
+    await z.userCloses(z.open[0]);
+    await z.closesByItself(z.open[0]); // another tab closes on its own afterwards
+    await z.cmdZ();
+    assert.equal(z.calls.filter((c) => c.startsWith("reopen")).length, 0);
+    assert.equal(z.open.length, 3);
+  });
+
+  test("off with almost-arc.tab-undo = false", async () => {
+    const z = await load({ tabs: 5, prefs: { "almost-arc.tab-undo": false } });
+    await z.userCloses(z.open[0]);
+    assert.equal(await z.cmdZ(), false);
+  });
+});
+
+describe("tab undo: typing", () => {
+  test("Cmd+Z in a text field is left to the text field", async () => {
+    const z = await load({ tabs: 5 });
+    await z.userCloses(z.open[0]);
+    z.focus.element = { localName: "input" };
+    assert.equal(await z.cmdZ(), false);
+    assert.equal(z.open.length, 4);
+  });
+
+  test("Cmd+Z while typing on a web page is left to the page", async () => {
+    const z = await load({ tabs: 5 });
+    await z.userCloses(z.open[0]);
+    z.focus.ime = true;
+    assert.equal(await z.cmdZ(), false);
+    z.focus.ime = false;
+    assert.ok(await z.cmdZ());
+    assert.equal(z.open.length, 5);
+  });
+});
+
+describe("the history", () => {
+  const win = {
+    setTimeout: (fn, ms) => setTimeout(fn, ms),
+    clearTimeout: (id) => clearTimeout(id),
+  };
+  test("actions within 80 ms are one step; at most 50 steps", async () => {
+    const history = new History(win);
+    history.record("a");
+    history.record("b");
+    await tick(100);
+    history.record("c");
+    assert.deepEqual(history.pop(), ["c"]);
+    assert.deepEqual(history.pop(), ["a", "b"]);
+    for (let i = 0; i < 60; i++) {
+      history.record(i);
+      await tick(100);
+    }
+    assert.equal(history.size, 50);
+  });
+});
 
 describe("the safeguards, one by one", () => {
   /** Just what the safeguards read from a window. */

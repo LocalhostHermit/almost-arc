@@ -4,10 +4,11 @@
 import notices from "./notices/index.mjs";
 import settings from "./settings/index.mjs";
 import sidebar from "./sidebar/index.mjs";
+import tabUndo from "./tab-undo/index.mjs";
 import toolbar from "./toolbar/index.mjs";
 
 /** Features for each browser window (almost-arc.uc.mjs). */
-export const windowFeatures = [settings, notices, toolbar, sidebar];
+export const windowFeatures = [settings, notices, toolbar, sidebar, tabUndo];
 
 /** Features for each Picture-in-Picture window (pip.uc.mjs). */
 export const pipFeatures = [];
