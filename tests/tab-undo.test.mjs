@@ -112,6 +112,15 @@ async function load(opts = {}) {
       calls.push(`pin ${tab.url}`);
       tab.pinned = true;
     },
+    unpinTab: (tab) => {
+      calls.push(`unpin ${tab.url}`);
+      tab.pinned = false;
+    },
+    moveTabTo: (tab, { tabIndex }) => {
+      calls.push(`move ${tab.url} ${tabIndex}`);
+      open.splice(open.indexOf(tab), 1);
+      open.splice(tabIndex, 0, tab);
+    },
     moveTabBefore: (tab, other) => calls.push(`before ${tab.url} ${other.url}`),
     moveTabAfter: (tab, other) => calls.push(`after ${tab.url} ${other.url}`),
     getTabGroupById: (id) => groups.get(id) ?? null,
@@ -176,12 +185,19 @@ async function load(opts = {}) {
     }
     fire(tabListeners, "TabClose", { target: tab });
   }
+  function moveToEnd(tab) {
+    const prev = { tabIndex: open.indexOf(tab), tabGroupId: null };
+    open.splice(open.indexOf(tab), 1);
+    open.push(tab);
+    fire(tabListeners, "TabMove", { target: tab, detail: { previousTabState: prev } });
+  }
 
   return {
     open,
     closed,
     calls,
     focus,
+    folders,
     makeTab,
     backups,
     get urls() {
@@ -197,6 +213,25 @@ async function load(opts = {}) {
     async closesByItself(tab) {
       await tick(5000);
       closeTab(tab);
+      await tick(100);
+    },
+    async userMoves(tabs) {
+      input();
+      for (const tab of [].concat(tabs)) moveToEnd(tab);
+      await tick(100);
+    },
+    async userClosesAndMoves(toClose, toMove) {
+      input();
+      for (const tab of toClose) closeTab(tab);
+      for (const tab of toMove) moveToEnd(tab);
+      await tick(100);
+    },
+    async userPins(tabs) {
+      input();
+      for (const tab of [].concat(tabs)) {
+        tab.pinned = true;
+        fire(tabListeners, "TabPinned", { target: tab });
+      }
       await tick(100);
     },
     tick,
@@ -293,6 +328,54 @@ describe("tab undo: reopening closed tabs", () => {
   });
 });
 
+describe("tab undo: the 5-tab limit for moves and pins", () => {
+  test("an undo that would move more than 5 tabs is refused, and the history is cleared", async () => {
+    const z = await load({ tabs: 10 });
+    await z.userCloses(z.open[9]); // an earlier, small step
+    await z.userMoves(z.open.slice(0, 6)); // 6 tabs moved at once
+    const after = z.urls;
+    await z.cmdZ();
+    assert.deepEqual(z.urls, after);
+    assert.match(warnings.join("\n"), /refused: it would change 6 tabs/);
+    assert.equal(z.backups().length, 0); // refused before anything, no backup
+    assert.equal(await z.cmdZ(), false); // and nothing older is undone after it
+    assert.equal(z.calls.length, 0);
+  });
+
+  test("an undo that would pin or unpin more than 5 tabs is refused", async () => {
+    const z = await load({ tabs: 10 });
+    await z.userPins(z.open.slice(0, 6));
+    await z.cmdZ();
+    assert.deepEqual(z.calls, []);
+    assert.match(warnings.join("\n"), /refused/);
+  });
+
+  test("a step that closes and moves tabs counts all of them against the limit", async () => {
+    const z = await load({ tabs: 10 });
+    // one click that closes 4 tabs and moves 2 others: one step, 6 tabs
+    await z.userClosesAndMoves(z.open.slice(0, 4), z.open.slice(4, 6));
+    await z.cmdZ();
+    assert.equal(z.calls.length, 0);
+    assert.match(warnings.join("\n"), /refused: it would change 6 tabs/);
+  });
+
+  test("undoing up to 5 moves works", async () => {
+    const z = await load({ tabs: 8 });
+    const before = z.urls;
+    await z.userMoves(z.open.slice(0, 5));
+    await z.cmdZ();
+    assert.deepEqual(z.urls, before);
+  });
+
+  test("undoing a pin unpins the tab", async () => {
+    const z = await load({ tabs: 3 });
+    await z.userPins(z.open[1]);
+    assert.ok(await z.cmdZ());
+    assert.deepEqual(z.calls, [`unpin ${site(1)}`]);
+    assert.equal(z.open[1].pinned, false);
+  });
+});
+
 describe("tab undo: what gets recorded", () => {
   test("nothing is recorded until Zen has restored the session", async () => {
     const z = await load({ tabs: 5, noArm: true });
@@ -309,6 +392,13 @@ describe("tab undo: what gets recorded", () => {
     await z.userCloses(z.open[0]);
     assert.ok(await z.cmdZ());
     assert.equal(z.open.length, 4, "only the second close came back");
+  });
+
+  test("moves while Zen puts folders back from the session aren't recorded", async () => {
+    const z = await load({ tabs: 5 });
+    z.folders._sessionRestoring = true;
+    await z.userMoves(z.open.slice(0, 2));
+    assert.equal(await z.cmdZ(), false);
   });
 
   test("a tab closed without your input (by a site or Zen) isn't recorded", async () => {

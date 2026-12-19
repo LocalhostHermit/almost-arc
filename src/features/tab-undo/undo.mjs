@@ -27,6 +27,7 @@ function restorePlace(win, tab, action) {
  * @returns {boolean} whether it was undone
  */
 export function undoAction(win, action, { reopenOnly = false, log }) {
+  const { gBrowser } = win;
   switch (action.type) {
     case "close": {
       if (!isSameClosedTab(win, action)) {
@@ -45,6 +46,23 @@ export function undoAction(win, action, { reopenOnly = false, log }) {
       log(`reopened ${action.url}`);
       return true;
     }
+    case "move": {
+      if (!alive(action.tab)) return false;
+      const { tabGroupId, tabIndex } = action.prev;
+      if (tabGroupId && action.tab.group?.id !== tabGroupId) {
+        gBrowser.getTabGroupById?.(tabGroupId)?.addTabs([action.tab]);
+      }
+      gBrowser.moveTabTo(action.tab, { tabIndex, forceUngrouped: !tabGroupId });
+      return true;
+    }
+    case "pin":
+      if (!alive(action.tab) || !action.tab.pinned) return false;
+      gBrowser.unpinTab(action.tab);
+      return true;
+    case "unpin":
+      if (!alive(action.tab) || action.tab.pinned) return false;
+      gBrowser.pinTab(action.tab);
+      return true;
   }
   return false;
 }

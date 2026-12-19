@@ -15,3 +15,6 @@ export function addToEssentials(win, tab) {
 /** Zen's own tabs that Firefox doesn't keep in "recently closed": a peek, the empty new tab. */
 export const isZenPreview = (tab) =>
   tab.hasAttribute("zen-glance-tab") || tab.hasAttribute("zen-empty-tab");
+
+/** The space (workspace) a tab is in. */
+export const spaceOf = (tab) => tab.getAttribute("zen-workspace-id");

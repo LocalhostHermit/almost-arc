@@ -1,5 +1,5 @@
 // Cmd+Z (Ctrl+Z elsewhere) undoes your last tab change from this session, like
-// Arc: closing tabs.
+// Arc: closing tabs, moving tabs (pinned tabs and folders too), pin and unpin.
 // safeguards.mjs lists what keeps it from undoing anything you didn't do.
 
 import { definePrefs, getPref } from "../../core/prefs.mjs";
