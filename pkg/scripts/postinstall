@@ -1,0 +1,102 @@
+#!/bin/bash
+# Almost Arc for Zen .pkg: runs as root after the payload (the release file
+# and the curl installer) lands in $PKGDIR.
+#
+#   1+2. get-zen.sh (from the release, shared with install.sh): if Zen isn't
+#      installed, the official Zen from Zen's own releases (signature checked);
+#      if there's no Zen profile, start Zen once in the background to create one.
+#   3. The parts that need admin rights, done here so nothing asks for a
+#      password: the script loader and app icon in Zen.app (not the icon if you
+#      chose Zen's own in Settings > Almost Arc), and the almost-arc command in
+#      /usr/local/bin.
+#   4. The rest as the logged-in user: the curl installer with the release
+#      file this package carries (~/.almost-arc, the almost-arc command,
+#      install.sh into the profile).
+#   5. Clear Zen's startup cache (same as about:support > Clear startup cache).
+#
+# Log: /var/log/install.log (Installer > Window > Installer Log).
+
+set -uo pipefail
+PKGDIR="/Library/Application Support/Almost Arc/pkg"
+APP=/Applications/Zen.app
+export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+
+say() { echo "almost-arc: $*"; }
+U="$(stat -f%Su /dev/console)"
+UID_="$(id -u "$U" 2>/dev/null || true)"
+as_user() { launchctl asuser "$UID_" sudo -u "$U" -H env PATH="$PATH" "$@"; }
+fail() {
+  say "error: $1"
+  # closes itself after 2 minutes, so the installer never waits on it forever
+  as_user osascript -e "display dialog \"$1\" with title \"Almost Arc for Zen\" buttons {\"OK\"} default button 1 with icon caution giving up after 120" >/dev/null 2>&1 || true
+  exit 1
+}
+[ -n "$U" ] && [ "$U" != root ] && [ "$U" != loginwindow ] && [ -n "$UID_" ] \
+  || fail "Log in to your Mac account, then run the installer again."
+H="$(dscl . -read "/Users/$U" NFSHomeDirectory | awk '{print $2}')"
+[ -d "$H" ] || fail "Couldn't find your home folder."
+
+VERSION="$(cat "$PKGDIR/VERSION")"
+TARBALL="$PKGDIR/almost-arc-$VERSION.tar.gz"
+tmp="$(mktemp -d)"
+cleanup() { rm -rf "$tmp"; rm -rf "$PKGDIR"; }
+trap cleanup EXIT
+
+# ---- 0. already installed with Homebrew? Then Homebrew updates it ----------------
+# (the curl installer in step 4 refuses then, so stop here, before changing anything)
+for prefix in /opt/homebrew /usr/local; do
+  [ -e "$prefix/opt/almost-arc" ] \
+    && fail "Almost Arc is already installed with Homebrew. To update it, run this in Terminal: brew update && brew upgrade almost-arc && almost-arc install"
+done
+
+# ---- 1 + 2. Zen and a profile (get-zen.sh, shared with install.sh) ------------
+mkdir "$tmp/app"
+tar -xzf "$TARBALL" -C "$tmp/app" --strip-components 1 || fail "The installer is damaged. Download it again."
+out="$("$tmp/app/get-zen.sh" "$U" 2>&1)"; status=$?
+printf '%s\n' "$out" | sed 's/^/almost-arc: /'
+if [ "$status" -ne 0 ]; then
+  msg="$(printf '%s\n' "$out" | sed -n 's/^Error: //p' | tail -n 1)"
+  [ -n "$msg" ] || msg="Couldn't set up Zen. Details: Installer > Window > Installer Log."
+  fail "$msg"
+fi
+
+# ---- 3. admin parts --------------------------------------------------------------
+RES="$APP/Contents/Resources"
+if [ ! -f "$RES/config.js" ]; then
+  say "Adding the script loader to Zen"
+  { cp "$tmp/app/vendor/fx-autoconfig/program/config.js" "$RES/" &&
+    mkdir -p "$RES/defaults/pref" &&
+    cp "$tmp/app/vendor/fx-autoconfig/program/defaults/pref/config-prefs.js" "$RES/defaults/pref/"; } \
+    || fail "macOS didn't allow changes to Zen. Run the installer again; if it keeps failing, use the Terminal install at almostarc.net."
+fi
+# The icon, unless you chose Zen's own in Settings > Almost Arc (almost-arc.app-icon
+# = "zen" in the default profile's prefs.js; install.sh checks the same, but it runs
+# with ALMOST_ARC_ICON=0 below since setting the icon needs the admin rights it has here)
+ZEN_ROOT="$H/Library/Application Support/zen"
+REL="$(awk -F= '/^\[Install/{f=1} f&&/^Default=/{print $2; exit}' "$ZEN_ROOT/profiles.ini" 2>/dev/null)"
+if [ -n "$REL" ] && grep -qs '^user_pref("almost-arc.app-icon", "zen");' "$ZEN_ROOT/$REL/prefs.js"; then
+  say "Keeping Zen's own icon (your choice in Settings > Almost Arc)"
+elif [ "$(osascript -l JavaScript -e 'function run(a) { ObjC.import("AppKit");
+      var img = $.NSImage.alloc.initWithContentsOfFile(a[0]);
+      return $.NSWorkspace.sharedWorkspace.setIconForFileOptions(img, a[1], 0); }' \
+      "$tmp/app/assets/app-icon.png" "$APP" 2>/dev/null)" = true ]; then
+  say "Set the Almost Arc icon on Zen"
+fi
+CMD="$H/.almost-arc/bin/almost-arc"
+LINK=/usr/local/bin/almost-arc
+mkdir -p /usr/local/bin
+if [ -e "$LINK" ] && [ ! -L "$LINK" ]; then
+  fail "$LINK already exists and isn't from Almost Arc. Remove it and run the installer again."
+fi
+ln -sf "$CMD" "$LINK"
+
+# ---- 4. as you -------------------------------------------------------------------
+say "Installing Almost Arc $VERSION for $U"
+as_user env ALMOST_ARC_TARBALL="$TARBALL" ALMOST_ARC_VERSION="$VERSION" ALMOST_ARC_ICON=0 \
+  bash "$PKGDIR/install.sh" \
+  || fail "Almost Arc couldn't be installed into Zen. Details: Installer > Window > Installer Log."
+
+# ---- 5. startup cache -------------------------------------------------------------
+rm -rf "$H/Library/Caches/zen/Profiles/"*/startupCache 2>/dev/null
+say "done"
+exit 0

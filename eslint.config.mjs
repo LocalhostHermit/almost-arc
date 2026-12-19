@@ -16,7 +16,7 @@ const firefoxChrome = {
 };
 
 export default [
-  { ignores: ["node_modules/", "docs/"] },
+  { ignores: ["node_modules/", "docs/", "vendor/"] },
   js.configs.recommended,
   {
     files: ["*.uc.mjs", "src/**/*.mjs"],

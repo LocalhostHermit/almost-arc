@@ -1,0 +1,99 @@
+# For every published Release and pre-release:
+#   1. attaches almost-arc-X.Y.Z.tar.gz (the repo at that tag) as a release
+#      file. Homebrew and the curl installer download that file, so GitHub
+#      counts downloads (the automatic "Source code" archives aren't counted).
+#   2. for full Releases only (published, or a pre-release promoted to a
+#      Release: event "released"), points the Homebrew formula
+#      (localhosthermit/homebrew-tap, Formula/almost-arc.rb) at that file.
+# Can also be run manually from the Actions tab with a tag name (does both).
+# Needs the secret HOMEBREW_TAP_TOKEN: a fine-grained token with
+# Contents: read & write on localhosthermit/homebrew-tap only.
+
+name: Release file and Homebrew formula
+
+on:
+  release:
+    types: [published, released]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.1.4)"
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  release-file:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # upload the release file
+    outputs:
+      url: ${{ steps.file.outputs.url }}
+      sha: ${{ steps.file.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build and attach almost-arc-X.Y.Z.tar.gz
+        id: file
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # vX.Y.Z (a Release) or vX.Y.Z-beta.N (a beta); Linux builds (vX.Y.Z-linux.N) get none
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]] || { echo "::error::Tag '$TAG' is not vX.Y.Z or vX.Y.Z-beta.N"; exit 1; }
+          name="almost-arc-${TAG#v}.tar.gz"
+          if gh release view "$TAG" --json assets -q '.assets[].name' | grep -qx "$name"; then
+            # Already attached (a beta promoted to a Release). Read the SHA-256 GitHub
+            # records for the file instead of downloading it: a download would add one
+            # to the download count. Download only if GitHub has no digest for it.
+            echo "$name is already attached"
+            sha="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" \
+                   -q ".assets[] | select(.name == \"$name\") | .digest // \"\"" | sed -n 's/^sha256://p')"
+            if [ -z "$sha" ]; then
+              echo "no digest recorded; downloading to hash it"
+              gh release download "$TAG" -p "$name" -O "$name"
+              sha="$(sha256sum "$name" | cut -d' ' -f1)"
+            fi
+          else
+            git archive --format=tar --prefix="almost-arc-${TAG#v}/" "$TAG" | gzip -n -9 > "$name"
+            gh release upload "$TAG" "$name"
+            sha="$(sha256sum "$name" | cut -d' ' -f1)"
+          fi
+          [[ "$sha" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::Bad SHA-256 for $name: '$sha'"; exit 1; }
+          echo "url=https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${name}" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+  update-formula:
+    needs: release-file
+    # never a beta (vX.Y.Z-beta.N) or Linux build, not even by hand
+    if: ${{ !contains(github.event.release.tag_name || inputs.tag, '-') && (github.event_name == 'workflow_dispatch' || (github.event.action == 'released' && !github.event.release.prerelease)) }}
+    runs-on: ubuntu-latest
+    env:
+      URL: ${{ needs.release-file.outputs.url }}
+      SHA: ${{ needs.release-file.outputs.sha }}
+    steps:
+      # (no test download here: it would add to the download count)
+      - uses: actions/checkout@v4
+        with:
+          repository: localhosthermit/homebrew-tap
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+
+      - name: Update formula and push
+        run: |
+          f=Formula/almost-arc.rb
+          # a new release resets the revision (bumped by hand when only the wrapper changed)
+          sed -i -E "s|^  url \".*\"$|  url \"$URL\"|; s|^  sha256 \".*\"$|  sha256 \"$SHA\"|; /^  revision [0-9]+$/d; /^  # bumped when only the wrapper below changes/,/^  # \(the release workflow drops it/d" "$f"
+          grep -q "$SHA" "$f" || { echo "::error::Could not update $f"; exit 1; }
+          if git diff --quiet; then echo "Formula already points at $TAG"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "almost-arc ${TAG#v}"
+          git push
