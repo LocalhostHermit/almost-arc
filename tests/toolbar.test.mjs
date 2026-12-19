@@ -232,14 +232,14 @@ describe("when it samples", () => {
     assert.equal(w.tone, "dark");
   });
 
-  test("a page load: three samples while it settles, each one shows, the last one stays", async () => {
+  test("a page load: a sample every 500 ms while it settles, each one shows, the last one stays", async () => {
     const page1 = tab([255, 255, 255]);
     const w = window([page1]);
     toolbar.start(w.win);
     await runTimers();
     page1.color = [0, 0, 0]; // the page changes as it loads
     w.load(page1);
-    assert.deepEqual(await runTimers(), [150, 1000, 2500]);
+    assert.deepEqual(await runTimers(), [500, 1000, 1500, 2000, 2500]);
     assert.equal(w.color, "rgb(0 0 0)");
   });
 

@@ -8,8 +8,8 @@
 import { barStyle } from "./color.mjs";
 import { pageColor } from "./page-color.mjs";
 
-// Samples while a page settles; each one shows, the 2.5 s one stays.
-const SETTLE_MS = [150, 1000, 2500];
+// Samples every 500 ms while a page settles; each one shows, the 2.5 s one stays.
+const SETTLE_MS = [500, 1000, 1500, 2000, 2500];
 const RESTORED_TAB_MS = 60; // a tab selected before it was ever sampled
 const STARTUP_MS = 500;
 
