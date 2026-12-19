@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(40 0) scale(-1 1)">
+    <path d="M20 6A14 14 0 1 0 31 11.5"/>
+    <path d="M24.5 2 20 6l4.5 4"/>
+  </g>
+  <text x="20" y="25.5" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-size="12.5" font-weight="700" fill="#fff">15</text>
+</svg>

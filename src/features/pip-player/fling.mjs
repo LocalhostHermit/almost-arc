@@ -1,45 +1,38 @@
-// Fling the Picture-in-Picture player to a corner, like Arc. A two-finger swipe
-// over it, or letting go of a drag while moving fast, sends it to the screen
-// corner in that direction. Let go slowly and it stays where you put it;
-// dropped partly off the screen, it slides back to the nearest edge. One swipe
-// is one move. Mouse wheels that scroll by lines don't move it.
+// Fling the PiP player to a corner, like Arc: a two-finger swipe, or letting go
+// of a fast drag. A slow drop stays put; one partly off screen slides back.
 
 import { definePrefs, getPref } from "../../core/prefs.mjs";
 import { debugLog } from "../../core/log.mjs";
 
 const PREF = "almost-arc.pip-flick";
-const TRIGGER = 40; // swipe distance (px of scroll) before it moves
-const AXIS = 0.4; // how diagonal a swipe must be to pick both a side and top or bottom (0-1)
+const TRIGGER = 40; // swipe distance before it moves (px)
+const AXIS = 0.4; // diagonal enough to pick both axes (0-1)
 const MARGIN = 16; // gap from the screen edge (px)
 const GLIDE_MS = 400;
-const SWIPE_END_MS = 120; // this long without scroll events ends a swipe
-const FLING = 0.5; // px/ms the pointer moves as you let go of a drag: a fling
-const RECENT_MS = 100; // the time before letting go that counts for that speed
-const DRAG_MIN = 3; // px the pointer moves before a press becomes a drag (else a click)
-const PIXELS = 0; // WheelEvent.DOM_DELTA_PIXEL: a trackpad or Magic Mouse; a wheel scrolls by lines
+const SWIPE_END_MS = 120; // a pause this long ends a swipe
+const FLING = 0.5; // release speed that counts as a fling (px/ms)
+const RECENT_MS = 100; // how far back that speed is measured
+const DRAG_MIN = 3; // movement before a press becomes a drag (px)
+const PIXELS = 0; // DOM_DELTA_PIXEL: trackpads; mouse wheels scroll by lines
 
-// Keeping the size after letting go. With the cursor at a screen edge, macOS's
-// window tiling can shrink the window to a sliver while it slides back
-// (owner's log, 1.2.7). macOS animates it over ~300 ms and undoes a resize made
-// during it (1.2.8 log: 3 tries used up in 50 ms), so: wait until the size has
-// stopped changing, then restore once.
-const KEEP_MS = 3000; // how long after letting go to guard the size
-const STILL_MS = 200; // restore once the size has stopped changing this long
-const SLIVER = 100; // px: macOS's squash leaves a side this small (33 × 58); a size you set is kept
+// After a drop at a screen edge, macOS tiling can squash the window to a sliver
+// (1.2.7 log) and undoes resizes during its ~300 ms animation (1.2.8 log), so
+// the size is restored once it has settled.
+const KEEP_MS = 3000; // guard the size this long after a drop
+const STILL_MS = 200; // settled after this long
+const SLIVER = 100; // a side under this is the squash (33 × 58); bigger is yours (px)
 const MAX_FIXES = 3;
 
-// Controls keep their clicks; anywhere else on the video drags the window
+// Controls keep their clicks; anything else drags
 const INTERACTIVE = "button, input, select, textarea, a, label, [role], #scrubber, .control-item";
 
-// We move the window ourselves instead of letting macOS drag it: during a native
-// drag Zen hears nothing (no speed, no release), and macOS tiles a window dragged
-// against a screen edge, which squashes it. -moz-window-dragging is chrome-only:
-// Firefox drops it from a data: author sheet (1.2.5-1.2.7) and from inline
-// styles (1.2.8). A user sheet may use it, and its !important beats player.css.
+// We drag the window ourselves: a native drag gives Zen no speed or release,
+// and macOS tiles it at screen edges. -moz-window-dragging only works from a
+// user sheet (author sheets and inline styles drop it).
 const NO_NATIVE_DRAG =
   "#controls, #controls-bottom-gradient, body { -moz-window-dragging: no-drag !important; }";
 
-/** Starts fast, settles gently. */
+/** Ease-out. */
 const ease = (t) => 1 - (1 - t) ** 3;
 
 export default {
@@ -75,7 +68,7 @@ export default {
       glideFrame = 0;
     };
 
-    /** To the corner in that direction; an axis the move didn't pick keeps its current side. */
+    /** To the corner in that direction; an unpicked axis keeps its side. */
     function glide(dirX, dirY) {
       const s = win.screen;
       const w = win.outerWidth;
@@ -92,7 +85,7 @@ export default {
       );
     }
 
-    /** Where it should be to be fully on screen (no monitor past the edge). */
+    /** The nearest position fully on screen. */
     function onScreen(w = win.outerWidth, h = win.outerHeight) {
       const s = win.screen;
       const clamp = (v, min, max) => (v < min ? min + MARGIN : v > max ? max - MARGIN : v);
@@ -109,7 +102,7 @@ export default {
     function guardSize() {
       if (!keep || drag || now() > keep.until) return;
       if (win.outerWidth === keep.w && win.outerHeight === keep.h) return;
-      stopGlide(); // a slide can't win against macOS's resize
+      stopGlide(); // macOS's resize wins over a slide
       win.cancelAnimationFrame(keep.timer);
       const k = keep;
       const changed = now();
@@ -121,7 +114,7 @@ export default {
         }
         k.timer = 0;
         if (win.outerWidth === k.w && win.outerHeight === k.h) return;
-        // resized by you, not macOS's squash: kept, and the guard stops
+        // a size you chose: keep it
         if (Math.min(win.outerWidth, win.outerHeight) >= SLIVER) {
           log(`[fling] size: now ${win.outerWidth}x${win.outerHeight}, kept (not a squash)`);
           keep = null;
@@ -143,7 +136,7 @@ export default {
     }
 
     // ---- trackpad swipes ----
-    let swipe = "idle"; // "idle" | "swipe" | "done" (the rest of a swipe, and its momentum)
+    let swipe = "idle"; // "idle" | "swipe" | "done" (ignore the rest and its momentum)
     let sumX = 0;
     let sumY = 0;
     let lastSize = 0;
@@ -157,7 +150,7 @@ export default {
       const dx = -event.deltaX; // the way the fingers moved
       const dy = -event.deltaY;
       const size = Math.hypot(dx, dy);
-      // a fresh swipe while the last one's momentum still fades
+      // a new swipe during the last one's momentum
       if (swipe === "done" && size > 4 && size > 2 * lastSize) swipe = "idle";
       lastSize = size;
       win.clearTimeout(swipeEnd);
@@ -228,10 +221,9 @@ export default {
         // already released
       }
       if (!d.moved) return; // a click
-      // Cancelled (the system took the pointer): stop following, move nothing.
-      // It only slides back when you let go of the button.
+      // cancelled by the system: stop, move nothing
       if (event.type !== "pointerup") return log(`[fling] drag: ${event.type}, stopped following`);
-      // how fast the pointer moved over the last RECENT_MS (0 if held still)
+      // speed over the last RECENT_MS (0 if held still)
       const time = now();
       const ref = d.samples.find(([t]) => t >= time - RECENT_MS);
       let vx = 0;

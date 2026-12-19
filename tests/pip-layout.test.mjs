@@ -5,7 +5,9 @@
 import { test, describe, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { install } from "./fakes/firefox.mjs";
-import layout, { toSeconds } from "../src/features/pip-player/layout.mjs";
+import fs from "node:fs";
+import { fileURLToPath } from "node:url";
+import layout, { CSS_URL, toSeconds } from "../src/features/pip-player/layout.mjs";
 
 let fakes;
 beforeEach(() => {
@@ -143,7 +145,20 @@ describe("PiP layout", () => {
     );
     assert.equal(p.controls.children.at(-1), p.center, "center moved to the end, above the rest");
     assert.equal(p.sheets.length, 1);
+    assert.equal(p.sheets[0][0], CSS_URL.href, "layout.css");
     assert.equal(p.sheets[0][1], 2, "an author sheet (the player's CSP blocks <style>)");
+  });
+
+  test("the stylesheet and every icon are files next to the module", () => {
+    const p = player();
+    layout.start(p.win);
+    assert.ok(fs.existsSync(fileURLToPath(CSS_URL)));
+    const icons = p.root.all().filter((e) => e.className === "arc-icon");
+    assert.equal(icons.length, 5, "Back to Tab, Minimize, Close, two skips");
+    for (const img of icons) {
+      assert.match(img.src, /\/icons\/[\w-]+\.svg$/);
+      assert.ok(fs.existsSync(fileURLToPath(img.src)), img.src);
+    }
   });
 
   test("skips are 15 s, by the timestamp", () => {
