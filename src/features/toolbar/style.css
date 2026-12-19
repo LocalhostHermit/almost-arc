@@ -1,0 +1,183 @@
+/* The top toolbar is the top of the page card: rounded top corners, the card's
+   shadow on its top and sides, a full-height sidebar beside it, and a centered,
+   flat URL bar. Layout assumed: "Sidebar and Top Toolbar"
+   (zen.view.use-single-toolbar = false). Built against Zen 1.24.1b / Firefox 159. */
+
+:root {
+  /* ---- tweak these ---- */
+  --arc-bar-height: 34px; /* toolbar height */
+  --arc-bar-bg: light-dark(#ffffff, #202020); /* toolbar color before a page is sampled */
+  --arc-bar-divider: light-dark(rgba(0, 0, 0, 0.07), rgba(255, 255, 255, 0.06));
+  --arc-bar-pad-start: 6px; /* space before the first toolbar button */
+  --arc-url-max-width: 640px; /* widest the URL pill gets */
+  --arc-url-inset: 6px; /* gap above/below the URL pill */
+  --arc-url-pad: 8px; /* inner side padding of the (hidden) real URL bar */
+  --arc-url-hover-bg: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.06));
+  --arc-url-focus-bg: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.08));
+}
+
+/* Little Zen (Zen 1.25's small window) is narrow: the pill takes at most half its
+   width, so there's bar on both sides to drag the window by */
+:root[zen-little-window]:not([almost-arc-off]) {
+  --arc-url-max-width: 50vw;
+}
+
+:root:not([zen-single-toolbar="true"]):not([inDOMFullscreen="true"]):not([popup-window]):not(
+    [almost-arc-off]
+  ) {
+  /* ---------- Toolbar = top of the content card ---------- */
+  #zen-appcontent-navbar-wrapper {
+    margin: var(--zen-element-separation) var(--zen-element-separation) 0 0 !important;
+    background: var(--arc-bar-bg) !important;
+    border-bottom: 1px solid var(--arc-bar-divider);
+    border-radius: calc(var(--zen-native-inner-radius) / var(--zen-squircle-value))
+      calc(var(--zen-native-inner-radius) / var(--zen-squircle-value)) 0 0 !important;
+    corner-shape: round;
+    position: relative;
+    z-index: 2 !important;
+    min-height: var(--arc-bar-height) !important;
+    height: var(--arc-bar-height) !important;
+    transition:
+      background-color 0.25s ease,
+      color 0.25s ease,
+      opacity 0.25s ease !important;
+  }
+
+  /* Same shadow as the page card on the toolbar's top/sides (not the bottom,
+     so it doesn't fall onto the page) — toolbar + page read as one card.
+     Done on a pseudo-element so nothing else (like the URL dropdown) gets clipped. */
+  #zen-appcontent-navbar-wrapper::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: var(--zen-big-shadow);
+    clip-path: inset(-60px -60px 0 -60px);
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  &[zen-right-side="true"] #zen-appcontent-navbar-wrapper {
+    margin: var(--zen-element-separation) 0 0 var(--zen-element-separation) !important;
+  }
+  /* Hidden-sidebar (compact) mode: card has margins on both sides */
+  &[zen-compact-mode="true"] #zen-appcontent-navbar-wrapper {
+    margin: var(--zen-element-separation) var(--zen-element-separation) 0 !important;
+    opacity: 1 !important;
+    overflow: visible !important; /* let the card shadow show */
+    contain: none !important;
+  }
+  &[zen-compact-mode="true"] #zen-appcontent-navbar-container {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+
+  /* Borderless fullscreen (Zen's "zen-no-padding"): the page goes edge-to-edge
+     with square corners, so the toolbar does too — no rounded corners/shadow */
+  &[zen-no-padding="true"] #zen-appcontent-navbar-wrapper {
+    border-radius: 0 !important;
+  }
+  &[zen-no-padding="true"] #zen-appcontent-navbar-wrapper::before {
+    box-shadow: none !important;
+  }
+
+  /* Window buttons inside the bar (compact / collapsed sidebar): show on hover only, like Arc */
+  #zen-appcontent-navbar-wrapper .titlebar-buttonbox-container {
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+  #zen-appcontent-navbar-wrapper:hover .titlebar-buttonbox-container {
+    opacity: 1;
+  }
+
+  #zen-appcontent-navbar-container,
+  #nav-bar {
+    min-height: var(--arc-bar-height) !important;
+    max-height: var(--arc-bar-height) !important;
+    background: transparent !important;
+    background-image: none !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  #nav-bar {
+    padding-block: 0 !important;
+    padding-inline-start: var(
+      --arc-bar-pad-start
+    ) !important; /* breathing room before back button */
+    margin-inline-start: 0 !important;
+    --toolbarbutton-inner-padding: 6px !important;
+  }
+
+  /* Content card below: flat top corners so it joins the toolbar */
+  #tabbrowser-tabbox #tabbrowser-tabpanels .browserSidebarContainer:not(.zen-glance-overlay) {
+    border-top-left-radius: 0 !important;
+    border-top-right-radius: 0 !important;
+  }
+
+  /* ---------- URL bar: centered, flat ----------
+     Its box is pinned to the toolbar height so the pill sits dead-center
+     (Zen uses different heights on empty tabs). */
+  #nav-bar #urlbar-container {
+    flex: 0 1 var(--arc-url-max-width) !important;
+    margin-inline: auto !important;
+    height: var(--arc-bar-height) !important;
+    min-height: var(--arc-bar-height) !important;
+    max-height: var(--arc-bar-height) !important;
+  }
+  #nav-bar #urlbar:not([breakout-extend]) {
+    --urlbar-container-height: var(--arc-bar-height) !important;
+    --urlbar-height: var(--arc-bar-height) !important;
+    --urlbar-min-height: var(--arc-bar-height) !important;
+    top: 0 !important;
+    height: var(--arc-bar-height) !important;
+    min-height: var(--arc-bar-height) !important;
+    margin-block: 0 !important;
+    padding-block: 0 !important;
+  }
+
+  #urlbar:not([breakout-extend]) {
+    .urlbar-background {
+      background: transparent !important;
+    }
+    &:hover .urlbar-background {
+      background: var(--arc-url-hover-bg) !important;
+    }
+    &[focused="true"] .urlbar-background {
+      background: var(--arc-url-focus-bg) !important;
+    }
+
+    /* URL text centered while idle; normal while editing */
+    &:not([focused="true"]) .urlbar-input {
+      text-align: center !important;
+    }
+
+    /* Padded pill, inset from the top/bottom of the bar so it doesn't fill it */
+    .urlbar-input-container {
+      padding-inline: var(--arc-url-pad) !important;
+    }
+    /* Remove extra inline space Zen/Firefox add inside the pill */
+    &:not([focused="true"]) .urlbar-input-box {
+      margin-inline: 0 !important;
+      padding-inline: 0 !important;
+    }
+    .urlbar-background {
+      margin: 0 !important;
+      inset: var(--arc-url-inset) 0 !important; /* equal top/bottom inset */
+      height: auto !important;
+      border-radius: 7px !important;
+    }
+  }
+}
+
+/* Zen's toasts ("Copied URL", …) sit at the window's top right, where the toolbar is.
+   The toolbar is raised (z-index 2, so the page card doesn't paint over its shadow) and
+   Zen's toast container is in a lower layer, so the toasts ended up under it: put them
+   just below the toolbar, over the page's top right corner (owner, 2026-11-29). */
+:root:not([zen-single-toolbar="true"]):not([inDOMFullscreen="true"]):not([popup-window]):not(
+    [almost-arc-off]
+  )
+  #zen-toast-container {
+  top: calc(
+    var(--zen-element-separation) + var(--arc-bar-height) + var(--zen-toast-spacing)
+  ) !important;
+}

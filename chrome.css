@@ -1,4 +1,5 @@
 /* Almost Arc's styles: one @import per feature, src/features/<name>/style.css.
  * @import rules must stay above every other rule. */
 
+@import url("src/features/toolbar/style.css");
 @import url("src/features/notices/style.css");
