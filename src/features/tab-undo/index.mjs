@@ -1,5 +1,6 @@
 // Cmd+Z (Ctrl+Z elsewhere) undoes your last tab change from this session, like
-// Arc: closing tabs, moving tabs (pinned tabs and folders too), pin and unpin.
+// Arc: closing tabs, moving tabs (pinned tabs and folders too), pin and unpin,
+// and changes to a space's theme in Zen's color picker.
 // safeguards.mjs lists what keeps it from undoing anything you didn't do.
 
 import { definePrefs, getPref } from "../../core/prefs.mjs";
@@ -33,7 +34,7 @@ export default {
 
     const canRecord = () =>
       restore.armed && !undoing && input.recent() && !zenRestoring(win) && !win.closed;
-    startRecording(win, {
+    const { themeUndone } = startRecording(win, {
       record: (action) => history.record(action),
       canRecord,
       log,
@@ -63,7 +64,7 @@ export default {
         const others = step.filter((action) => action.type !== "close").reverse();
         for (const action of [...closes, ...others]) {
           try {
-            undoAction(win, action, { reopenOnly: plan.reopenOnly, log });
+            undoAction(win, action, { reopenOnly: plan.reopenOnly, log, themeUndone });
           } catch (err) {
             console.warn("[Almost Arc] tab undo:", err);
           }

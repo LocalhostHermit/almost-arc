@@ -2,6 +2,8 @@
 
 import { reopenLastClosed } from "../../zen/session.mjs";
 import { addToEssentials, isEssential } from "../../zen/tabs.mjs";
+import { setSpaceTheme } from "../../zen/spaces.mjs";
+import { copy } from "./record.mjs";
 import { isSameClosedTab } from "./safeguards.mjs";
 
 const alive = (tab) => tab && tab.isConnected && !tab.closing;
@@ -23,10 +25,10 @@ function restorePlace(win, tab, action) {
 /**
  * @param {Window} win
  * @param {object} action  as recorded by record.mjs
- * @param {{ reopenOnly?: boolean, log: (message: string) => void }} options
+ * @param {{ reopenOnly?: boolean, log: (message: string) => void, themeUndone: (uuid: string, theme: object) => void }} options
  * @returns {boolean} whether it was undone
  */
-export function undoAction(win, action, { reopenOnly = false, log }) {
+export function undoAction(win, action, { reopenOnly = false, log, themeUndone }) {
   const { gBrowser } = win;
   switch (action.type) {
     case "close": {
@@ -62,6 +64,13 @@ export function undoAction(win, action, { reopenOnly = false, log }) {
     case "unpin":
       if (!alive(action.tab) || action.tab.pinned) return false;
       gBrowser.pinTab(action.tab);
+      return true;
+    case "theme":
+      if (!setSpaceTheme(win, action.uuid, copy(action.before))) {
+        log(`theme undo: space ${action.uuid} is gone`);
+        return false;
+      }
+      themeUndone(action.uuid, action.before);
       return true;
   }
   return false;
