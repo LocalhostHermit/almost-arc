@@ -142,6 +142,7 @@ async function load(opts = {}) {
 
   // ---- the window, keyboard focus, spaces and the theme picker ----
   const winListeners = {};
+  const rootListeners = {};
   const focus = { ime: false, element: null };
   const spaces = new Map([
     ["space-1", { uuid: "space-1", theme: { gradientColors: [], opacity: 0.5 } }],
@@ -155,6 +156,8 @@ async function load(opts = {}) {
     SessionStore,
     gBrowser,
     addEventListener: (type, fn) => (winListeners[type] ||= []).push(fn),
+    // above Zen's window: the only place an easel page's keys (in Zen's process) pass
+    windowRoot: { addEventListener: (type, fn) => (rootListeners[type] ||= []).push(fn) },
     windowUtils: {
       get IMEStatus() {
         return focus.ime ? 1 : 0;
@@ -284,7 +287,11 @@ async function load(opts = {}) {
         preventDefault: () => (taken = true),
         stopPropagation() {},
       };
-      fire(winListeners, "keydown", event);
+      fire(rootListeners, "keydown", event);
+      const inEasel = String(target?.ownerDocument?.documentURI ?? "").startsWith(
+        "chrome://almostarc-easel/",
+      );
+      if (!inEasel) fire(winListeners, "keydown", event); // an easel page's keys don't pass Zen's window
       await flush();
       await tick(600);
       return taken;
@@ -428,6 +435,38 @@ describe("tab undo: what gets recorded", () => {
     await z.userCloses(z.open[0]);
     assert.ok(await z.cmdZ());
     assert.equal(z.open.length, 4, "only the second close came back");
+  });
+
+  const easelPage = (keys) => ({
+    ownerDocument: {
+      documentURI: "chrome://almostarc-easel/content/easel.html#abcdef0123456789",
+      documentElement: { dataset: keys ? { keys } : {} },
+    },
+  });
+
+  test("Cmd+Z in an easel tab you last clicked in is the easel's (its drawing), not a tab undo", async () => {
+    const z = await load({ tabs: 5 });
+    await z.userCloses(z.open[0]);
+    assert.equal(await z.cmdZ(easelPage("easel")), false);
+    assert.equal(await z.cmdZ(easelPage()), false);
+    assert.equal(z.open.length, 4);
+    assert.ok(await z.cmdZ()); // elsewhere it still undoes the close
+  });
+
+  // Owner, 2026-11-19: with an easel selected, Cmd+Z did nothing for tabs, even after a click in the sidebar
+  test("easel selected, last click in the sidebar: Cmd+Z undoes tab changes", async () => {
+    const z = await load({ tabs: 5 });
+    await z.userCloses(z.open[0]);
+    assert.ok(await z.cmdZ(easelPage("browser")));
+    assert.equal(z.open.length, 5);
+  });
+
+  test("Cmd+Z in Zen's own window isn't undone twice (window and windowRoot both see it)", async () => {
+    const z = await load({ tabs: 5 });
+    await z.userCloses(z.open[0]);
+    await z.userCloses(z.open[0]);
+    await z.cmdZ();
+    assert.equal(z.open.length, 4);
   });
 
   test("moves while Zen puts folders back from the session aren't recorded", async () => {

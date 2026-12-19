@@ -19,6 +19,7 @@ import {
 
 const PREF = "almost-arc.tab-undo";
 const UNDOING_MS = 500; // changes this soon after an undo are the undo's own
+const EASEL = "chrome://almostarc-easel/";
 
 export default {
   name: "tab undo",
@@ -85,6 +86,21 @@ export default {
       undo();
     }
 
-    win.addEventListener("keydown", onKey, true);
+    // An easel tab is a page in Zen's own process: its keys skip Zen's window
+    // and only pass windowRoot. They're Zen's only when you last clicked outside
+    // the easel (the page then has data-keys="browser"); otherwise Cmd+Z undoes
+    // the drawing.
+    const easelPage = (event) => {
+      const doc = event.target?.ownerDocument ?? event.target;
+      return String(doc?.documentURI ?? "").startsWith(EASEL) ? doc : null;
+    };
+    win.addEventListener("keydown", (event) => easelPage(event) || onKey(event), true);
+    win.windowRoot.addEventListener(
+      "keydown",
+      (event) => {
+        if (easelPage(event)?.documentElement?.dataset?.keys === "browser") onKey(event);
+      },
+      true,
+    );
   },
 };
