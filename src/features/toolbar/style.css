@@ -369,10 +369,11 @@
 /* Zen's toasts ("Copied URL", …) sit at the window's top right, where the toolbar is.
    The toolbar is raised (z-index 2, so the page card doesn't paint over its shadow) and
    Zen's toast container is in a lower layer, so the toasts ended up under it: put them
-   just below the toolbar, over the page's top right corner (owner, 2026-11-29). */
+   just below the toolbar, over the page's top right corner (owner, 2026-11-29). On an
+   easel the toolbar is collapsed (easel/style.css), so they keep Zen's spot. */
 :root:not([zen-single-toolbar="true"]):not([inDOMFullscreen="true"]):not([popup-window]):not(
     [almost-arc-off]
-  )
+  ):not([almost-arc-easel])
   #zen-toast-container {
   top: calc(
     var(--zen-element-separation) + var(--arc-bar-height) + var(--zen-toast-spacing)

@@ -12,6 +12,7 @@ const firefoxChrome = {
   Cc: "readonly",
   Ci: "readonly",
   Cu: "readonly",
+  Components: "readonly",
 };
 
 export default [

@@ -3,6 +3,7 @@
 
 import autoPip from "./auto-pip/index.mjs";
 import colorWheel from "./color-wheel/index.mjs";
+import easel from "./easel/index.mjs";
 import notices from "./notices/index.mjs";
 import peek from "./peek/index.mjs";
 import pipPlayer from "./pip-player/index.mjs";
@@ -25,6 +26,7 @@ export const windowFeatures = [
   spaceScroll,
   peek,
   autoPip,
+  easel,
 ];
 
 /** Features for each Picture-in-Picture window (pip.uc.mjs). */

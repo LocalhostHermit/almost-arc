@@ -1,0 +1,34 @@
+/* Easel tabs (index.mjs sets [almost-arc-easel] while one is selected): no top toolbar,
+   the drawing fills the card. The toolbar's row stays as an empty spacer so its top
+   margin (the gap above the card) stays (owner, 2026-11-19: display: none took the gap
+   too); the card gets back its rounded top corners. */
+:root[almost-arc-easel]:not([zen-single-toolbar="true"]):not([inDOMFullscreen="true"]):not(
+    [popup-window]
+  ):not([almost-arc-off]) {
+  #zen-appcontent-navbar-wrapper {
+    height: 0 !important;
+    min-height: 0 !important;
+    border-bottom: 0 !important;
+    background: none !important;
+    overflow: clip !important;
+    visibility: hidden !important;
+  }
+  /* but the address bar must stay focusable: Cmd+T / New Tab / Cmd+L focus it and open
+     Zen's floating bar (a popover, so it shows above the page); a hidden one can't take
+     focus, so no new tab could be opened from an easel. Closed, it's clipped (and
+     see-through) as before */
+  #zen-appcontent-navbar-wrapper #urlbar {
+    visibility: visible !important;
+  }
+  #zen-appcontent-navbar-wrapper::before {
+    display: none !important;
+  }
+  #tabbrowser-tabbox #tabbrowser-tabpanels .browserSidebarContainer:not(.zen-glance-overlay) {
+    border-top-left-radius: calc(
+      var(--zen-native-inner-radius) / var(--zen-squircle-value)
+    ) !important;
+    border-top-right-radius: calc(
+      var(--zen-native-inner-radius) / var(--zen-squircle-value)
+    ) !important;
+  }
+}
