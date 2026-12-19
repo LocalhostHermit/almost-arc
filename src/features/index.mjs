@@ -3,6 +3,7 @@
 
 import colorWheel from "./color-wheel/index.mjs";
 import notices from "./notices/index.mjs";
+import peek from "./peek/index.mjs";
 import savedThemes from "./saved-themes/index.mjs";
 import settings from "./settings/index.mjs";
 import sidebar from "./sidebar/index.mjs";
@@ -20,6 +21,7 @@ export const windowFeatures = [
   colorWheel,
   savedThemes,
   spaceScroll,
+  peek,
 ];
 
 /** Features for each Picture-in-Picture window (pip.uc.mjs). */
