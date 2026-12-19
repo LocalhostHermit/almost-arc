@@ -3,15 +3,22 @@
 
 export const PIP_URL = "chrome://global/content/pictureinpicture/player.xhtml";
 
-/** PictureInPicture.sys.mjs (Firefox loads it once), or null if this Firefox has moved it. */
+// Newer Firefox has it under moz-src://, older under resource://
+const MODULE_URLS = [
+  "moz-src:///toolkit/components/pictureinpicture/PictureInPicture.sys.mjs",
+  "resource://gre/modules/PictureInPicture.sys.mjs",
+];
+
+/** PictureInPicture.sys.mjs (Firefox loads it once), or null if it isn't there. */
 export function pipModule() {
-  try {
-    return ChromeUtils.importESModule(
-      "moz-src:///toolkit/components/pictureinpicture/PictureInPicture.sys.mjs",
-    );
-  } catch {
-    return null;
+  for (const url of MODULE_URLS) {
+    try {
+      return ChromeUtils.importESModule(url);
+    } catch {
+      // try the next
+    }
   }
+  return null;
 }
 
 /** Every open PiP player window. */
