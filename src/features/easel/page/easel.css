@@ -1,0 +1,275 @@
+/* The easel page. Dark mode follows the system. */
+:root {
+  --paper: #fbfaf8;
+  --ink: #1d1c1a;
+  --bar: rgba(255, 255, 255, 0.92);
+  --bar-line: rgba(0, 0, 0, 0.09);
+  --muted: #6f6c66;
+  --hover: rgba(0, 0, 0, 0.06);
+  --on: rgba(0, 0, 0, 0.1);
+  --select: #0084e8;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #1b1b1d;
+    --ink: #eceae6;
+    --bar: rgba(44, 44, 48, 0.92);
+    --bar-line: rgba(255, 255, 255, 0.1);
+    --muted: #a3a09a;
+    --hover: rgba(255, 255, 255, 0.08);
+    --on: rgba(255, 255, 255, 0.14);
+    --select: #4aa8ff;
+    color-scheme: dark;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    13px/1.3 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+}
+#ink {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+:root[data-tool="eraser"] #ink {
+  cursor: cell;
+}
+:root[data-tool="select"] #ink {
+  cursor: default;
+}
+:root[data-tool="text"] #ink {
+  cursor: text;
+}
+#editor {
+  position: fixed;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  resize: none;
+  overflow: hidden;
+  white-space: pre;
+  outline: 1px dashed var(--select);
+  outline-offset: 4px;
+  border-radius: 0;
+  z-index: 1;
+  caret-color: var(--select);
+}
+#name {
+  position: fixed;
+  top: 14px;
+  left: 16px;
+  width: min(360px, calc(100% - 32px));
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  outline: none;
+}
+#name::placeholder {
+  color: var(--muted);
+}
+#name:hover {
+  background: var(--hover);
+}
+#name:focus {
+  background: var(--bar);
+  box-shadow: 0 0 0 1px var(--bar-line);
+}
+#bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 18px;
+  margin: 0 auto;
+  width: max-content;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  max-width: calc(100% - 24px);
+  flex-wrap: wrap;
+  justify-content: center;
+  background: var(--bar);
+  border: 1px solid var(--bar-line);
+  border-radius: 14px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+  backdrop-filter: blur(12px);
+}
+.group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.sep {
+  width: 1px;
+  height: 20px;
+  background: var(--bar-line);
+  margin: 0 4px;
+}
+button {
+  all: unset;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  color: var(--ink);
+  cursor: default;
+}
+button:hover:not(:disabled) {
+  background: var(--hover);
+}
+button[aria-pressed="true"] {
+  background: var(--on);
+}
+button:disabled {
+  opacity: 0.35;
+}
+button:focus-visible {
+  box-shadow: 0 0 0 2px var(--muted);
+}
+/* each icon is an SVG file used as a mask, so it takes the button's color */
+.icon {
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  mask-position: center;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+[data-tool="select"] .icon {
+  mask-image: url(icons/select.svg);
+}
+[data-tool="pen"] .icon {
+  mask-image: url(icons/pen.svg);
+}
+[data-tool="text"] .icon {
+  mask-image: url(icons/text.svg);
+}
+[data-tool="rect"] .icon {
+  mask-image: url(icons/rect.svg);
+}
+[data-tool="ellipse"] .icon {
+  mask-image: url(icons/ellipse.svg);
+}
+[data-tool="arrow"] .icon {
+  mask-image: url(icons/arrow.svg);
+}
+[data-tool="eraser"] .icon {
+  mask-image: url(icons/eraser.svg);
+}
+#undo .icon {
+  mask-image: url(icons/undo.svg);
+}
+#redo .icon {
+  mask-image: url(icons/redo.svg);
+}
+#clear .icon {
+  mask-image: url(icons/clear.svg);
+}
+.dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+[data-color="ink"] .dot {
+  background: var(--ink);
+}
+[data-color="#e5484d"] {
+  --c: #e5484d;
+}
+[data-color="#f76b15"] {
+  --c: #f76b15;
+}
+[data-color="#ffc53d"] {
+  --c: #ffc53d;
+}
+[data-color="#30a46c"] {
+  --c: #30a46c;
+}
+[data-color="#0090ff"] {
+  --c: #0090ff;
+}
+[data-color="#8e4ec6"] {
+  --c: #8e4ec6;
+}
+[data-size] .dot {
+  background: var(--ink);
+  box-shadow: none;
+}
+[data-size] .a {
+  display: none;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink);
+}
+[data-size="2"] .dot {
+  width: 5px;
+  height: 5px;
+}
+[data-size="2"] .a {
+  font-size: 11px;
+}
+[data-size="5"] .dot {
+  width: 8px;
+  height: 8px;
+}
+[data-size="5"] .a {
+  font-size: 14px;
+}
+[data-size="10"] .dot {
+  width: 13px;
+  height: 13px;
+}
+[data-size="10"] .a {
+  font-size: 18px;
+}
+:root[data-sizes="text"] [data-size] .dot {
+  display: none;
+}
+:root[data-sizes="text"] [data-size] .a {
+  display: block;
+}
+/* the same easel is in use in another Zen window (the window side sets data-idle) */
+:root[data-idle] #ink,
+:root[data-idle] #name,
+:root[data-idle] #bar {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+#broken {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 14px;
+}

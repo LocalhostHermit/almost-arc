@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src chrome:; style-src chrome:; img-src chrome:"
+    />
+    <title>Untitled Easel</title>
+    <link rel="icon" href="icon.svg" />
+    <link rel="stylesheet" href="easel.css" />
+  </head>
+  <body>
+    <canvas id="ink"></canvas>
+    <input
+      id="name"
+      type="text"
+      placeholder="Untitled Easel"
+      aria-label="Easel name"
+      spellcheck="false"
+      autocomplete="off"
+    />
+    <div id="bar" role="toolbar" aria-label="Drawing tools">
+      <div class="group" id="tools">
+        <button
+          data-tool="select"
+          title="Select: drag a box, or click; then drag to move, Delete to remove"
+          aria-label="Select"
+        >
+          <span class="icon"></span>
+        </button>
+        <button data-tool="pen" title="Pen" aria-label="Pen"><span class="icon"></span></button>
+        <button data-tool="text" title="Text: click to type" aria-label="Text">
+          <span class="icon"></span>
+        </button>
+        <button data-tool="rect" title="Rectangle (Shift: square)" aria-label="Rectangle">
+          <span class="icon"></span>
+        </button>
+        <button data-tool="ellipse" title="Ellipse (Shift: circle)" aria-label="Ellipse">
+          <span class="icon"></span>
+        </button>
+        <button data-tool="arrow" title="Arrow (Shift: straight or 45 degrees)" aria-label="Arrow">
+          <span class="icon"></span>
+        </button>
+        <button data-tool="eraser" title="Eraser" aria-label="Eraser">
+          <span class="icon"></span>
+        </button>
+      </div>
+      <div class="sep"></div>
+      <div class="group" id="colors">
+        <button data-color="ink" title="Ink" aria-label="Ink"><span class="dot"></span></button>
+        <button data-color="#e5484d" title="Red" aria-label="Red"><span class="dot"></span></button>
+        <button data-color="#f76b15" title="Orange" aria-label="Orange">
+          <span class="dot"></span>
+        </button>
+        <button data-color="#ffc53d" title="Yellow" aria-label="Yellow">
+          <span class="dot"></span>
+        </button>
+        <button data-color="#30a46c" title="Green" aria-label="Green">
+          <span class="dot"></span>
+        </button>
+        <button data-color="#0090ff" title="Blue" aria-label="Blue">
+          <span class="dot"></span>
+        </button>
+        <button data-color="#8e4ec6" title="Purple" aria-label="Purple">
+          <span class="dot"></span>
+        </button>
+      </div>
+      <div class="sep"></div>
+      <div class="group" id="sizes">
+        <button data-size="2" title="Thin" aria-label="Thin">
+          <span class="dot"></span><span class="a">A</span>
+        </button>
+        <button data-size="5" title="Medium" aria-label="Medium">
+          <span class="dot"></span><span class="a">A</span>
+        </button>
+        <button data-size="10" title="Thick" aria-label="Thick">
+          <span class="dot"></span><span class="a">A</span>
+        </button>
+      </div>
+      <div class="sep"></div>
+      <div class="group">
+        <button id="undo" title="Undo (Cmd+Z)" aria-label="Undo"><span class="icon"></span></button>
+        <button id="redo" title="Redo (Cmd+Shift+Z)" aria-label="Redo">
+          <span class="icon"></span>
+        </button>
+        <button id="clear" title="Clear (Cmd+Z brings it back)" aria-label="Clear">
+          <span class="icon"></span>
+        </button>
+      </div>
+    </div>
+    <textarea id="editor" hidden wrap="off" spellcheck="false" aria-label="Text"></textarea>
+    <div id="broken" hidden>This easel's address is broken, so there's nothing to show.</div>
+    <script type="module" src="main.mjs"></script>
+  </body>
+</html>

@@ -1,22 +1,24 @@
-// The easel page (easel.js exactly as files.mjs writes it), run against a fake
-// page. Ported from part 2 of 1.3.6's tests/easel.test.mjs: same cases, same
-// expectations.
+// The easel page (page/easel.mjs), started on a fake page window. Ported from
+// part 2 of 1.3.6's tests/easel.test.mjs: same cases, same expectations.
 
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import vm from "node:vm";
-import { pageFiles } from "../src/features/easel/files.mjs";
+import fs from "node:fs";
+import { startEasel } from "../src/features/easel/page/easel.mjs";
 
 const settle = () => new Promise((r) => setImmediate(r));
 
-const pageSource = () => pageFiles()["easel.js"];
+// a page file, with runs of whitespace as one space (Prettier formats them)
+const pageFile = (name) =>
+  fs
+    .readFileSync(new URL(`../src/features/easel/page/${name}`, import.meta.url), "utf8")
+    .replace(/\s+/g, " ");
 
 const ID = "abcdef0123456789";
 const FILE = `/prof/almost-arc-easels/${ID}.json`;
 
 /** opts: hash, saved (file contents), unreadable (file exists but can't be parsed) */
 async function openPage(opts = {}) {
-  const js = pageSource();
   const o = { hash: `#${ID}`, ...opts };
   const disk = new Map();
   const mtime = new Map();
@@ -129,15 +131,12 @@ async function openPage(opts = {}) {
   let timers = [],
     frames = [],
     intervals = [];
-  const window = {
+  const win = {
     innerWidth: 800,
     innerHeight: 600,
     devicePixelRatio: 2,
     addEventListener() {},
     matchMedia: () => ({ addEventListener() {} }),
-  };
-  const context = {
-    window,
     document,
     IOUtils,
     location: { hash: o.hash },
@@ -151,18 +150,8 @@ async function openPage(opts = {}) {
     },
     setInterval: (fn) => (intervals.push(fn), intervals.length),
     console: { error() {} },
-    Math,
-    JSON,
-    Array,
-    Number,
-    String,
-    Date,
-    Promise,
-    Object,
-    Set,
   };
-  vm.createContext(context);
-  vm.runInContext(js, context, { filename: "easel.js" });
+  startEasel(win);
   await settle();
   await settle();
   frames.splice(0).forEach((f) => f());
@@ -968,14 +957,47 @@ describe("easel page: size buttons", () => {
   });
 
   test("each size button has a dot and an A; the page CSS shows one", async () => {
-    const files = pageFiles();
-    const html = files["easel.html"],
-      css = files["easel.css"];
+    const html = pageFile("easel.html"),
+      css = pageFile("easel.css");
     assert.equal(
-      (html.match(/<span class="a" style="font-size:\d+px">A<\/span>/g) || []).length,
+      (html.match(/<span class="dot"><\/span> ?<span class="a">A<\/span>/g) || []).length,
       3,
     );
     assert.match(css, /:root\[data-sizes="text"\] \[data-size\] \.dot \{ display: none; \}/);
     assert.match(css, /:root\[data-sizes="text"\] \[data-size\] \.a \{ display: block; \}/);
+  });
+});
+
+describe("easel page: its files", () => {
+  test("the page has no inline styles or scripts (its CSP allows chrome: files only)", () => {
+    const html = pageFile("easel.html");
+    assert.match(
+      html,
+      /default-src 'none'; script-src chrome:; style-src chrome:; img-src chrome:/,
+    );
+    assert.doesNotMatch(html, /style=|<style|<script>|<svg/);
+    assert.match(html, /<script type="module" src="main.mjs"><\/script>/);
+  });
+
+  test("every file the page refers to is there", () => {
+    const html = pageFile("easel.html"),
+      css = pageFile("easel.css");
+    const refs = [
+      ...[...html.matchAll(/(?:href|src)="([^"]+)"/g)].map((m) => m[1]),
+      ...[...css.matchAll(/url\(([^)]+)\)/g)].map((m) => m[1]),
+    ];
+    assert.ok(refs.length >= 13, refs.join(" "));
+    for (const ref of refs) assert.ok(pageFile(ref), ref);
+  });
+
+  test("every tool, color and size button has its icon or swatch in the CSS", () => {
+    const html = pageFile("easel.html"),
+      css = pageFile("easel.css");
+    for (const [, t] of html.matchAll(/data-tool="(\w+)"/g))
+      assert.ok(css.includes(`[data-tool="${t}"] .icon { mask-image: url(icons/${t}.svg); }`), t);
+    for (const [, c] of html.matchAll(/data-color="(#\w+)"/g))
+      assert.ok(css.includes(`[data-color="${c}"] { --c: ${c}; }`), c);
+    for (const [, n] of html.matchAll(/data-size="(\d+)"/g))
+      assert.ok(css.includes(`[data-size="${n}"] .dot`), n);
   });
 });
