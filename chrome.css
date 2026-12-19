@@ -3,4 +3,5 @@
 
 @import url("src/features/toolbar/style.css");
 @import url("src/features/sidebar/style.css");
+@import url("src/features/saved-themes/style.css");
 @import url("src/features/notices/style.css");

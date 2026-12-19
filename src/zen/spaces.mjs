@@ -29,3 +29,21 @@ export function repaintActiveSpace(win) {
   const space = win.gZenWorkspaces?.getActiveWorkspace?.();
   if (space) win.gZenThemePicker?.onWorkspaceChange?.(space, true);
 }
+
+/**
+ * Puts a theme on a space the way Zen's picker does (updateCurrentWorkspace):
+ * set it, save the space, repaint and redraw the picker's dots. A space that
+ * isn't the active one also gets its cached gradient redrawn.
+ */
+export function putThemeOnSpace(win, space, theme) {
+  const picker = win.gZenThemePicker;
+  space.theme = structuredClone(theme);
+  const algorithm = theme.gradientColors[0]?.algorithm;
+  if (algorithm) picker.useAlgo = algorithm;
+  win.gZenWorkspaces?.saveWorkspace?.(space);
+  picker.onWorkspaceChange?.(space);
+  if (space.uuid !== win.gZenWorkspaces?.activeWorkspace) {
+    picker.invalidateGradientCache?.(space.uuid);
+    Services.obs.notifyObservers(null, "zen-space-gradient-update");
+  }
+}

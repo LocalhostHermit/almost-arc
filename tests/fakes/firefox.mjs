@@ -117,6 +117,10 @@ function fakeIOUtils() {
     },
     getChildren: async (dir) => [...files.keys()].filter((path) => path.startsWith(`${dir}/`)),
     remove: async (path) => void files.delete(path),
+    stat: async (path) => {
+      if (!files.has(path)) throw missing(path);
+      return { size: files.get(path).length };
+    },
   };
 }
 
