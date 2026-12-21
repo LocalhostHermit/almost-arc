@@ -161,6 +161,14 @@ Full Release, only when asked:
 `.github/workflows/pkg.yml` attaches `Almost-Arc-for-Zen-X.Y.Z.pkg` to every Release
 and pre-release.
 
+`.github/workflows/share-release.yml` waits for a full Release's own workflows to
+succeed (never pre-releases), then starts localhosthermit.dev's sharing, which posts
+the Release on Bluesky and X if its notes end with a share block (`<!-- share`, then
+`bluesky: …` and `x: …` lines, then `-->`; format in localhosthermit.dev's
+`docs/sharing.md`). Publishing the Release publishes those posts, with no other review,
+so only add a share block with the exact text the owner gave or approved. Without one,
+nothing is shared.
+
 `.github/workflows/update-homebrew.yml` attaches `almost-arc-X.Y.Z.tar.gz` (a
 `git archive` of the tag) to every Release and pre-release. Homebrew, the curl
 installer and `--beta` download that file, so GitHub counts downloads (it doesn't
