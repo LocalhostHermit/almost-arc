@@ -990,6 +990,13 @@ describe("easel page: its files", () => {
     for (const ref of refs) assert.ok(pageFile(ref), ref);
   });
 
+  test("a tool's icon rule matches only its button, not :root[data-tool] (the current tool)", () => {
+    const css = pageFile("easel.css");
+    const rules = [...css.matchAll(/(\S*)\[data-tool="\w+"\] \.icon \{/g)];
+    assert.equal(rules.length, 7);
+    for (const [rule, scope] of rules) assert.equal(scope, "button", rule);
+  });
+
   test("every tool, color and size button has its icon or swatch in the CSS", () => {
     const html = pageFile("easel.html"),
       css = pageFile("easel.css");

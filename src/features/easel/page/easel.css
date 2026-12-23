@@ -163,25 +163,25 @@ button:focus-visible {
   mask-size: contain;
   mask-repeat: no-repeat;
 }
-[data-tool="select"] .icon {
+button[data-tool="select"] .icon {
   mask-image: url(icons/select.svg);
 }
-[data-tool="pen"] .icon {
+button[data-tool="pen"] .icon {
   mask-image: url(icons/pen.svg);
 }
-[data-tool="text"] .icon {
+button[data-tool="text"] .icon {
   mask-image: url(icons/text.svg);
 }
-[data-tool="rect"] .icon {
+button[data-tool="rect"] .icon {
   mask-image: url(icons/rect.svg);
 }
-[data-tool="ellipse"] .icon {
+button[data-tool="ellipse"] .icon {
   mask-image: url(icons/ellipse.svg);
 }
-[data-tool="arrow"] .icon {
+button[data-tool="arrow"] .icon {
   mask-image: url(icons/arrow.svg);
 }
-[data-tool="eraser"] .icon {
+button[data-tool="eraser"] .icon {
   mask-image: url(icons/eraser.svg);
 }
 #undo .icon {
