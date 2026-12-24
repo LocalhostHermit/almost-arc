@@ -130,10 +130,10 @@ if [ "$(uname)" = Darwin ] && [ "${ALMOST_ARC_ICON:-1}" != 0 ] &&
   if grep -qs '^user_pref("almost-arc.app-icon", "zen");' "$ZEN_PROFILE/prefs.js"; then
     echo "Keeping Zen's own icon (your choice in Settings > Almost Arc)."
   else
-    # A new icon (first install, or a Zen update removed it): restart the Dock too,
-    # or it shows its cached copy of Zen's icon until Zen is opened a second time
-    refresh=1; [ -e "$APP_BUNDLE/Icon"$'\r' ] && refresh=0
-    if ALMOST_ARC_ICON_REFRESH=$refresh "$HERE/app-icon.sh" almost-arc "$APP_BUNDLE" >/dev/null 2>&1; then
+    # Restart the Dock too, or it shows its cached copy of Zen's icon until Zen is
+    # opened a second time (also when the icon was already set: setting it again
+    # makes the Dock's copy stale, 2.0.0-beta.2 reinstall)
+    if ALMOST_ARC_ICON_REFRESH=1 "$HERE/app-icon.sh" almost-arc "$APP_BUNDLE" >/dev/null 2>&1; then
       echo "Set the Almost Arc icon on Zen."
     else
       echo "Couldn't set the app icon (skipped; everything else still works)."

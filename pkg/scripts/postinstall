@@ -77,18 +77,15 @@ REL="$(awk -F= '/^\[Install/{f=1} f&&/^Default=/{print $2; exit}' "$ZEN_ROOT/pro
 if [ -n "$REL" ] && grep -qs '^user_pref("almost-arc.app-icon", "zen");' "$ZEN_ROOT/$REL/prefs.js"; then
   say "Keeping Zen's own icon (your choice in Settings > Almost Arc)"
 else
-  had_icon=0; [ -e "$APP/Icon"$'\r' ] && had_icon=1
   if [ "$(osascript -l JavaScript -e 'function run(a) { ObjC.import("AppKit");
         var img = $.NSImage.alloc.initWithContentsOfFile(a[0]);
         return $.NSWorkspace.sharedWorkspace.setIconForFileOptions(img, a[1], 0); }' \
         "$tmp/app/assets/app-icon.png" "$APP" 2>/dev/null)" = true ]; then
     say "Set the Almost Arc icon on Zen"
-    # a new icon: restart the Dock, or it shows its cached copy of Zen's icon
-    # (once macOS has written it: restarting it sooner can drop it, as in app-icon.sh)
-    if [ "$had_icon" = 0 ]; then
-      for _ in 1 2 3 4 5 6 7 8 9 10; do [ -e "$APP/Icon"$'\r' ] && break; sleep 0.5; done
-      as_user killall Dock 2>/dev/null || true
-    fi
+    # restart the Dock, or it shows its cached copy of Zen's icon, also when the icon
+    # was already set (once macOS has written it: restarting sooner can drop it)
+    for _ in 1 2 3 4 5 6 7 8 9 10; do [ -e "$APP/Icon"$'\r' ] && break; sleep 0.5; done
+    as_user killall Dock 2>/dev/null || true
   fi
 fi
 CMD="$H/.almost-arc/bin/almost-arc"
