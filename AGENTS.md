@@ -8,10 +8,8 @@ Homebrew (`brew install localhosthermit/tap/almost-arc`, formula in the
 License: MPL-2.0. Author: localhosthermit. Target: Zen 1.24.x (Firefox 159) on
 macOS (Apple Silicon); Linux is best-effort, Windows is unsupported.
 
-**Rewrite branch (`deslopify`).** Until it reaches parity and replaces `main`, see
-`docs/PLAN.md` for its rules and order of work. `main` holds the shipping version: when
-porting a feature, read its section in main's AGENTS.md and the old code
-(`git show main:<path>`). Every change goes through crdesk review, one CR per piece.
+**2.0.0 is a rewrite** of 1.3.6 (`docs/PLAN.md`); 1.x's code is in the tags up to
+`v1.3.6`. Every change goes through crdesk review, one CR per piece.
 
 ## Layout
 
