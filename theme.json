@@ -2,102 +2,19 @@
   "name": "Almost Arc",
   "description": "Arc's look and feel for Zen: toolbar as the top of the page card, colored to match the page; centered URL pill; Arc-style tiles and pop-out sidebar; Arc-style Picture-in-Picture (auto PiP, Arc's PiP controls, swipe to a corner); and Cmd+Z to undo tab changes.",
   "author": "localhosthermit",
-  "version": "1.3.6",
-  "tags": [
-    "arc",
-    "toolbar",
-    "urlbar",
-    "compact mode",
-    "picture-in-picture",
-    "layout"
-  ],
+  "version": "2.0.0",
+  "tags": ["arc", "toolbar", "urlbar", "compact mode", "picture-in-picture", "layout"],
   "style": {
     "chrome": "chrome.css"
   },
   "preferences": "preferences.json",
   "readme": "README.md",
   "scripts": {
-    "JS": {
-      "arcSettings.uc.js": {
-        "include": [
-          "chrome://browser/content/browser.xhtml"
-        ]
-      },
-      "arcToolbarTint.uc.js": {
-        "include": [
-          "chrome://browser/content/browser.xhtml"
-        ]
-      },
-      "arcUrlbarButtons.uc.js": {
-        "include": [
-          "chrome://browser/content/browser.xhtml"
-        ]
-      },
-      "arcUrlbarFit.uc.js": {
-        "include": [
-          "chrome://browser/content/browser.xhtml"
-        ]
-      },
-      "arcCompactSidebar.uc.js": {
-        "include": [
-          "chrome://browser/content/browser.xhtml"
-        ]
-      },
-      "arcDomainOnly.uc.js": {
-        "include": [
-          "chrome://browser/content/browser.xhtml"
-        ]
-      },
-      "arcAutoPip.uc.js": {
-        "include": [
-          "chrome://browser/content/browser.xhtml"
-        ]
-      },
-      "arcTabUndo.uc.js": {
-        "include": [
-          "chrome://browser/content/browser.xhtml"
-        ]
-      },
-      "arcPipFlick.uc.js": {
-        "include": [
-          "chrome://global/content/pictureinpicture/player.xhtml"
-        ]
-      },
-      "arcPipLayout.uc.js": {
-        "include": [
-          "chrome://global/content/pictureinpicture/player.xhtml"
-        ]
-      },
-      "arcColorWheel.uc.js": {
-        "include": [
-          "chrome://browser/content/browser.xhtml"
-        ]
-      },
-      "arcEasel.uc.js": {
-        "include": [
-          "chrome://browser/content/browser.xhtml"
-        ]
-      },
-      "arcSavedThemes.uc.js": {
-        "include": [
-          "chrome://browser/content/browser.xhtml"
-        ]
-      },
-      "arcSpaceScroll.uc.js": {
-        "include": [
-          "chrome://browser/content/browser.xhtml"
-        ]
-      },
-      "arcGlanceBar.uc.js": {
-        "include": [
-          "chrome://browser/content/browser.xhtml"
-        ]
-      },
-      "arcNotices.uc.js": {
-        "include": [
-          "chrome://browser/content/browser.xhtml"
-        ]
-      }
+    "almost-arc.uc.mjs": {
+      "include": ["chrome://browser/content/browser.xhtml"]
+    },
+    "pip.uc.mjs": {
+      "include": ["chrome://global/content/pictureinpicture/player.xhtml"]
     }
   },
   "homepage": "https://github.com/localhosthermit/Almost-Arc"

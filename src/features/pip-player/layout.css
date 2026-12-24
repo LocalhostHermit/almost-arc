@@ -1,0 +1,230 @@
+/* Arc's Picture-in-Picture controls (layout.mjs), loaded as an author sheet:
+   the player's CSP blocks <style>. */
+
+:root {
+  --arc-bar-inset: 12px; /* the progress bar's gap from the sides and bottom */
+  --arc-bar-h: 5px; /* the progress bar's thickness */
+}
+
+/* hover scrim over the whole video: 0.625 at the gradient's 0.8 opacity is 0.5 dark */
+:root #controls-bottom-gradient {
+  background: rgba(0, 0, 0, 0.625) !important;
+  height: calc(100% + 2 * var(--resize-margin)) !important;
+}
+
+/* any button left loose in the controls (Zen's extras): ours live in the top bar and center */
+:root #controls > button {
+  display: none !important;
+}
+
+/* top bar */
+#arc-pip-top {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 2;
+  pointer-events: none;
+}
+#arc-pip-top > * {
+  pointer-events: auto;
+}
+#arc-pip-host {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  pointer-events: none !important;
+  color: #fff;
+  font:
+    600 15px/1.2 -apple-system,
+    system-ui,
+    sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+:root #arc-pip-top .arc-pill {
+  position: static !important;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 7px;
+  width: auto !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  height: 30px !important;
+  padding: 0 12px 0 11px !important;
+  border-radius: 9px !important;
+  background-color: rgba(255, 255, 255, 0.16) !important;
+  background-image: none !important;
+  backdrop-filter: blur(14px);
+  transform: none !important;
+  color: #fff;
+  font:
+    600 13.5px/1 -apple-system,
+    system-ui,
+    sans-serif;
+  white-space: nowrap;
+}
+:root #arc-pip-top .arc-pill:hover {
+  background-color: rgba(255, 255, 255, 0.26) !important;
+}
+:root #arc-pip-top .arc-pill > .arc-icon {
+  order: -1;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  pointer-events: none;
+}
+:root #unpip.arc-pill::before {
+  content: "Back to Tab";
+}
+:root #arc-pip-min.arc-pill::before {
+  content: "Minimize";
+}
+:root #close.arc-pill::before {
+  content: "Close";
+}
+@media (width <= 420px) {
+  :root #arc-pip-top .arc-pill {
+    padding: 0 !important;
+    width: 30px !important;
+    justify-content: center;
+  }
+  :root #arc-pip-top .arc-pill::before {
+    content: none !important;
+  }
+}
+
+/* no tooltips on the top bar or center buttons */
+:root #arc-pip-top .control-item::after,
+:root .center-controls .control-item::after {
+  content: none !important;
+  display: none !important;
+}
+
+/* center: big play/pause with skip buttons */
+:root #controls > .center-controls {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  z-index: 1;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  pointer-events: none;
+}
+:root .center-controls > * {
+  pointer-events: auto;
+}
+:root #seekBackward,
+:root #seekForward {
+  display: none !important;
+}
+:root .center-controls:has(#seekForward[hidden]) .arc-seek {
+  display: none !important;
+}
+:root .center-controls .control-button {
+  background-color: transparent !important;
+}
+:root #playpause {
+  width: 64px !important;
+  height: 64px !important;
+  max-width: none !important;
+  background-size: 70% !important;
+}
+:root .arc-seek {
+  width: 46px !important;
+  height: 46px !important;
+  max-width: none !important;
+  padding: 0 !important;
+  display: grid !important;
+  place-items: center;
+}
+:root .arc-seek > .arc-icon {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+:root .arc-seek:hover,
+:root #playpause:hover {
+  transform: scale(1.06);
+}
+
+/* what Arc doesn't have (volume stays) */
+:root #timestamp,
+:root .start-controls,
+:root #playbackRate,
+:root #closed-caption,
+:root #fullscreen {
+  display: none !important;
+}
+
+/* progress bar: a long pill, inset from the edges */
+:root #controls-bottom {
+  position: absolute !important;
+  left: var(--arc-bar-inset) !important;
+  right: var(--arc-bar-inset) !important;
+  bottom: var(--arc-bar-inset) !important;
+  width: auto !important;
+}
+:root .controls-bottom-upper {
+  width: 100% !important;
+  margin: 0 !important;
+  height: auto !important;
+}
+:root .scrubber-no-drag {
+  display: block !important;
+  margin: 0 !important;
+  height: auto !important;
+}
+:root #scrubber {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0 !important;
+  height: var(--arc-bar-h) !important;
+  border-radius: var(--arc-bar-h) !important;
+  transition: height 120ms ease;
+}
+:root #scrubber:hover {
+  height: calc(var(--arc-bar-h) + 3px) !important;
+}
+:root #scrubber::-moz-range-track {
+  background-color: rgba(255, 255, 255, 0.3) !important;
+  height: 100% !important;
+  border-radius: 99px !important;
+}
+:root #scrubber::-moz-range-progress {
+  background-color: #fff !important;
+  height: 100% !important;
+  border-radius: 99px !important;
+}
+:root #scrubber::-moz-range-thumb {
+  width: 0 !important;
+  height: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+/* volume: bottom right, just above the progress bar */
+:root .controls-bottom-lower {
+  position: absolute !important;
+  right: 0;
+  bottom: calc(var(--arc-bar-h) + 8px);
+  margin: 0 !important;
+  display: block !important;
+}
+:root .end-controls {
+  display: flex !important;
+  align-items: center;
+  gap: 6px;
+}
+:root #audio-scrubber {
+  display: inline-block !important;
+  width: 64px;
+}

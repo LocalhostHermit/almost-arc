@@ -1,7 +1,3 @@
-# This Source Code Form is subject to the terms of the Mozilla Public
-# License, v. 2.0. If a copy of the MPL was not distributed with this
-# file, You can obtain one at http://mozilla.org/MPL/2.0/.
-#
 # macOS installs on fresh runners (no Zen, so both also test get-zen.sh:
 # downloading the official Zen and creating a profile):
 #   pkg       "Almost Arc for Zen" .pkg (pkg/): build, install, check, install
@@ -16,11 +12,20 @@ name: macOS installer
 
 on:
   push:
-    paths: [pkg/**, site/install.sh, install.sh, uninstall.sh, app-icon.sh, get-zen.sh, .github/workflows/pkg.yml]
+    paths:
+      [
+        pkg/**,
+        site/install.sh,
+        install.sh,
+        uninstall.sh,
+        app-icon.sh,
+        get-zen.sh,
+        .github/workflows/pkg.yml,
+      ]
   release:
     types: [published]
   schedule:
-    - cron: "17 14 * * 1"   # Mondays 14:17 UTC
+    - cron: "17 14 * * 1" # Mondays 14:17 UTC
   workflow_dispatch:
     inputs:
       tag:
@@ -37,7 +42,7 @@ jobs:
   pkg:
     runs-on: macos-latest
     permissions:
-      contents: write   # attach the .pkg to the release
+      contents: write # attach the .pkg to the release
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
@@ -79,15 +84,16 @@ jobs:
           P="$HOME/Library/Application Support/zen"
           REL="$(awk -F= '/^\[Install/{f=1} f&&/^Default=/{print $2; exit}' "$P/profiles.ini")"
           C="$P/$REL/chrome"
-          test -f "$C/almost-arc.css"
-          grep -q almost-arc.css "$C/userChrome.css"
-          for f in arcAutoPip arcNotices arcUrlbarFit arcTabUndo; do test -f "$C/JS/$f.uc.js"; done
+          test -f "$C/JS/almost-arc/chrome.css"
+          grep -q 'JS/almost-arc/chrome.css' "$C/userChrome.css"
+          for f in almost-arc.uc.mjs almost-arc-pip.uc.mjs almost-arc/almost-arc.uc.mjs almost-arc/pip.uc.mjs \
+                   almost-arc/preferences.json almost-arc/src/features/index.mjs; do test -f "$C/JS/$f"; done
           test -d "$C/utils"
           grep -q '>>> almost-arc' "$P/$REL/user.js"
           cat "$C/almost-arc-install.json"
           grep -q "\"version\": \"$VERSION\"" "$C/almost-arc-install.json"
           grep -q '"method": "cli"' "$C/almost-arc-install.json"
-          test "$(stat -f%Su "$C/almost-arc.css")" = "$(whoami)"     # not owned by root
+          test "$(stat -f%Su "$C/JS/almost-arc/chrome.css")" = "$(whoami)"     # not owned by root
           test "$(stat -f%Su /Applications/Zen.app)" = "$(whoami)"   # Zen can update itself
           test -L /usr/local/bin/almost-arc
           almost-arc --version | grep -q "$VERSION"
@@ -174,8 +180,8 @@ jobs:
           test -f /Applications/Zen.app/Contents/Resources/config.js
           P="$HOME/Library/Application Support/zen"
           REL="$(awk -F= '/^\[Install/{f=1} f&&/^Default=/{print $2; exit}' "$P/profiles.ini")"
-          test -f "$P/$REL/chrome/almost-arc.css"
-          test -f "$P/$REL/chrome/JS/arcAutoPip.uc.js"
+          test -f "$P/$REL/chrome/JS/almost-arc/chrome.css"
+          test -f "$P/$REL/chrome/JS/almost-arc.uc.mjs"
           ! pgrep -x zen
 
       - name: ./install.sh again (Zen already there)
@@ -206,11 +212,11 @@ jobs:
         run: |
           P="$HOME/Library/Application Support/zen"
           REL="$(awk -F= '/^\[Install/{f=1} f&&/^Default=/{print $2; exit}' "$P/profiles.ini")"
-          rm "$P/$REL/chrome/JS/arcAutoPip.uc.js"   # to see that it installs again
+          rm "$P/$REL/chrome/JS/almost-arc.uc.mjs"   # to see that it installs again
           OLD="$(pgrep -x zen)"
           { sleep 5; printf 'y\n'; sleep 90; } | script -q /dev/null ./install.sh | tee out.txt || true
           grep -q "Opening Zen again" out.txt
-          test -f "$P/$REL/chrome/JS/arcAutoPip.uc.js"
+          test -f "$P/$REL/chrome/JS/almost-arc.uc.mjs"
           for _ in $(seq 1 60); do NEW="$(pgrep -x zen || true)"; [ -n "$NEW" ] && [ "$NEW" != "$OLD" ] && break; sleep 1; done
           echo "Zen before: $OLD, after: $NEW"; test -n "$NEW"; test "$NEW" != "$OLD"
           osascript -e 'tell application "Zen" to quit' || true

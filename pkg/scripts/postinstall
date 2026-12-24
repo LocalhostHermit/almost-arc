@@ -1,8 +1,4 @@
 #!/bin/bash
-# This Source Code Form is subject to the terms of the Mozilla Public
-# License, v. 2.0. If a copy of the MPL was not distributed with this
-# file, You can obtain one at https://mozilla.org/MPL/2.0/.
-#
 # Almost Arc for Zen .pkg: runs as root after the payload (the release file
 # and the curl installer) lands in $PKGDIR.
 #
@@ -80,11 +76,17 @@ ZEN_ROOT="$H/Library/Application Support/zen"
 REL="$(awk -F= '/^\[Install/{f=1} f&&/^Default=/{print $2; exit}' "$ZEN_ROOT/profiles.ini" 2>/dev/null)"
 if [ -n "$REL" ] && grep -qs '^user_pref("almost-arc.app-icon", "zen");' "$ZEN_ROOT/$REL/prefs.js"; then
   say "Keeping Zen's own icon (your choice in Settings > Almost Arc)"
-elif [ "$(osascript -l JavaScript -e 'function run(a) { ObjC.import("AppKit");
-      var img = $.NSImage.alloc.initWithContentsOfFile(a[0]);
-      return $.NSWorkspace.sharedWorkspace.setIconForFileOptions(img, a[1], 0); }' \
-      "$tmp/app/assets/app-icon.png" "$APP" 2>/dev/null)" = true ]; then
-  say "Set the Almost Arc icon on Zen"
+else
+  if [ "$(osascript -l JavaScript -e 'function run(a) { ObjC.import("AppKit");
+        var img = $.NSImage.alloc.initWithContentsOfFile(a[0]);
+        return $.NSWorkspace.sharedWorkspace.setIconForFileOptions(img, a[1], 0); }' \
+        "$tmp/app/assets/app-icon.png" "$APP" 2>/dev/null)" = true ]; then
+    say "Set the Almost Arc icon on Zen"
+    # restart the Dock, or it shows its cached copy of Zen's icon, also when the icon
+    # was already set (once macOS has written it: restarting sooner can drop it)
+    for _ in 1 2 3 4 5 6 7 8 9 10; do [ -e "$APP/Icon"$'\r' ] && break; sleep 0.5; done
+    as_user killall Dock 2>/dev/null || true
+  fi
 fi
 CMD="$H/.almost-arc/bin/almost-arc"
 LINK=/usr/local/bin/almost-arc

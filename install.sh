@@ -129,25 +129,60 @@ if [ "$(uname)" = Darwin ] && [ "${ALMOST_ARC_ICON:-1}" != 0 ] &&
    [ "$APP_BUNDLE" != "$ZEN_APP" ] && [ -d "$APP_BUNDLE" ] && [ -f "$HERE/assets/app-icon.png" ]; then
   if grep -qs '^user_pref("almost-arc.app-icon", "zen");' "$ZEN_PROFILE/prefs.js"; then
     echo "Keeping Zen's own icon (your choice in Settings > Almost Arc)."
-  elif "$HERE/app-icon.sh" almost-arc "$APP_BUNDLE" >/dev/null 2>&1; then
-    echo "Set the Almost Arc icon on Zen (the Dock picks it up when Zen next opens)."
   else
-    echo "Couldn't set the app icon (skipped; everything else still works)."
+    # Restart the Dock too, or it shows its cached copy of Zen's icon until Zen is
+    # opened a second time (also when the icon was already set: setting it again
+    # makes the Dock's copy stale, 2.0.0-beta.2 reinstall)
+    if ALMOST_ARC_ICON_REFRESH=1 "$HERE/app-icon.sh" almost-arc "$APP_BUNDLE" >/dev/null 2>&1; then
+      echo "Set the Almost Arc icon on Zen."
+    else
+      echo "Couldn't set the app icon (skipped; everything else still works)."
+    fi
   fi
 fi
 
-# ---- 2. styles -----------------------------------------------------------
-cp "$HERE/chrome.css" "$CHROME/almost-arc.css"
-touch "$CHROME/userChrome.css"
-if ! grep -q 'almost-arc.css' "$CHROME/userChrome.css"; then
-  { echo '@import url("almost-arc.css");'; cat "$CHROME/userChrome.css"; } > "$CHROME/userChrome.css.tmp"
-  mv "$CHROME/userChrome.css.tmp" "$CHROME/userChrome.css"
-fi
+# ---- 2. the mod -----------------------------------------------------------
+# All of it in chrome/JS/almost-arc/, as the repo has it: its modules import each
+# other and chrome.css @imports each feature's style.css, by relative paths.
+# fx-autoconfig runs only the scripts directly in chrome/JS/, so two one-line
+# loaders there import the entries.
+MOD="$CHROME/JS/almost-arc"
+rm -rf "$MOD"
+mkdir -p "$MOD"
+cp -R "$HERE/almost-arc.uc.mjs" "$HERE/pip.uc.mjs" "$HERE/chrome.css" "$HERE/preferences.json" \
+      "$HERE/theme.json" "$HERE/src" "$MOD/"
+cat > "$CHROME/JS/almost-arc.uc.mjs" <<'LOADER'
+// ==UserScript==
+// @name           Almost Arc
+// @include        chrome://browser/content/browser.xhtml
+// ==/UserScript==
+// Written by Almost Arc's install.sh: the mod is in ./almost-arc/.
+import "./almost-arc/almost-arc.uc.mjs";
+LOADER
+cat > "$CHROME/JS/almost-arc-pip.uc.mjs" <<'LOADER'
+// ==UserScript==
+// @name           Almost Arc: Picture-in-Picture
+// @include        chrome://global/content/pictureinpicture/player.xhtml
+// ==/UserScript==
+// Written by Almost Arc's install.sh: the mod is in ./almost-arc/.
+import "./almost-arc/pip.uc.mjs";
+LOADER
 
-# ---- 3. scripts ----------------------------------------------------------
-# remove scripts from older versions of this mod
-rm -f "$CHROME/JS/zzArcDebug.uc.js" "$CHROME/JS/zzPipDebug.uc.js"
-cp "$HERE"/JS/*.uc.js "$CHROME/JS/"
+# 1.3.6 and earlier: one arc*.uc.js per feature, and chrome/almost-arc.css
+for f in arcToolbarTint arcUrlbarButtons arcUrlbarFit arcCompactSidebar arcDomainOnly arcAutoPip \
+         arcTabUndo arcPipFlick arcPipLayout arcColorWheel arcSavedThemes arcSpaceScroll \
+         arcGlanceBar arcEasel arcNotices arcSettings zzArcDebug zzPipDebug; do
+  rm -f "$CHROME/JS/$f.uc.js"
+done
+rm -f "$CHROME/almost-arc.css"
+
+# ---- 3. styles -----------------------------------------------------------
+touch "$CHROME/userChrome.css"
+sed -i.bak -e '/almost-arc\.css/d' -e '/almost-arc\/chrome\.css/d' "$CHROME/userChrome.css"
+{ echo '@import url("JS/almost-arc/chrome.css");'; cat "$CHROME/userChrome.css"; } > "$CHROME/userChrome.css.tmp"
+mv "$CHROME/userChrome.css.tmp" "$CHROME/userChrome.css"
+rm -f "$CHROME/userChrome.css.bak"
+
 # The App icon choice in Settings > Almost Arc (macOS) runs app-icon.sh; a copy in the
 # profile, since the folder this runs from can be temporary (Homebrew's --beta)
 if [ "$(uname)" = Darwin ]; then
@@ -156,7 +191,7 @@ if [ "$(uname)" = Darwin ]; then
   cp "$HERE/assets/app-icon.png" "$CHROME/almost-arc-app/assets/"
 fi
 
-# What's installed and how to update it, for the new-release notice (arcNotices.uc.js).
+# What's installed and how to update it, for the new-release notice (src/features/notices).
 VERSION="$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$HERE/theme.json" | head -1)"
 METHOD=git; command -v almost-arc >/dev/null 2>&1 && METHOD=cli
 # The almost-arc command sets ALMOST_ARC_BETA=1 for --beta installs: those get beta notices too.
@@ -177,7 +212,7 @@ user_pref("zen.urlbar.behavior", "float");
 user_pref("browser.urlbar.trimWww", true);
 user_pref("media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled", true);
 PREFS
-# PiP when Zen is fully covered or minimized: on macOS arcAutoPip.uc.js does it
+# PiP when Zen is fully covered or minimized: on macOS auto PiP (src/features/auto-pip) does it
 # (Firefox's own version flashes a PiP open and shut), so Firefox's is off there.
 OCCLUDED=true; [ "$(uname)" = Darwin ] && OCCLUDED=false
 printf 'user_pref("media.videocontrols.picture-in-picture.enable-when-occluded.enabled", %s);\n// <<< almost-arc\n' "$OCCLUDED" >> "$USERJS"

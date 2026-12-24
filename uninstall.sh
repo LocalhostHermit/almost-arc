@@ -12,13 +12,17 @@ if [ -z "${ZEN_PROFILE:-}" ]; then
   ZEN_PROFILE="$ZEN_ROOT/$REL"
 fi
 CHROME="$ZEN_PROFILE/chrome"
-for f in arcToolbarTint arcUrlbarButtons arcUrlbarFit arcCompactSidebar arcDomainOnly arcAutoPip arcTabUndo arcPipFlick arcPipLayout arcColorWheel arcSavedThemes arcSpaceScroll arcGlanceBar arcEasel arcNotices zzArcDebug zzPipDebug; do
+# this version: the mod's folder and its two loaders
+rm -rf "$CHROME/JS/almost-arc"
+rm -f "$CHROME/JS/almost-arc.uc.mjs" "$CHROME/JS/almost-arc-pip.uc.mjs"
+# 1.3.6 and earlier, in case they're still there
+for f in arcToolbarTint arcUrlbarButtons arcUrlbarFit arcCompactSidebar arcDomainOnly arcAutoPip arcTabUndo arcPipFlick arcPipLayout arcColorWheel arcSavedThemes arcSpaceScroll arcGlanceBar arcEasel arcNotices arcSettings zzArcDebug zzPipDebug; do
   rm -f "$CHROME/JS/$f.uc.js"
 done
 rm -f "$CHROME/almost-arc.css" "$CHROME/almost-arc-install.json"
-# the easel page arcEasel.uc.js wrote (your drawings in <profile>/almost-arc-easels stay)
+# the easel page's chrome manifest (your drawings in <profile>/almost-arc-easels stay)
 rm -rf "$CHROME/almost-arc-easel" "$CHROME/almost-arc-app"
-[ -f "$CHROME/userChrome.css" ] && sed -i.bak '/almost-arc.css/d' "$CHROME/userChrome.css"
+[ -f "$CHROME/userChrome.css" ] && sed -i.bak -e '/almost-arc\.css/d' -e '/almost-arc\/chrome\.css/d' "$CHROME/userChrome.css"
 [ -f "$ZEN_PROFILE/user.js" ] && sed -i.bak '/\/\/ >>> almost-arc/,/\/\/ <<< almost-arc/d' "$ZEN_PROFILE/user.js"
 # Remove the Almost Arc app icon that install.sh set (macOS), with app-icon.sh
 # (it clears both halves of a Finder custom icon and refreshes Finder and the Dock).

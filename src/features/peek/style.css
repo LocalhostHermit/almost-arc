@@ -1,0 +1,160 @@
+/* Peek (Zen's Glance), like Arc (index.mjs, bar.mjs). Zen fades the page behind a peek
+   to 30 %: the toolbar becomes background too (it's outside that page, so it stayed
+   bright), and the peek card, as tall as the toolbar + page, gets its own toolbar on top
+   (in the toolbar's row): back / forward / reload on the left, copy link + address in
+   the middle, in the color sampled from the peeked page. */
+/* The toolbar turns into background: no page color (the theme shows, like around the
+   card), its buttons faded like the page behind, and not above the card, which starts
+   level with the top of the toolbar as in Arc (owner, 2026-11-29) */
+:root[arc-glance]:not([zen-single-toolbar="true"]):not([inDOMFullscreen="true"]):not(
+    [popup-window]
+  ):not([almost-arc-off])
+  #zen-appcontent-navbar-wrapper {
+  z-index: auto !important;
+  background: transparent !important;
+  border-bottom-color: transparent !important;
+  &::before {
+    box-shadow: none !important;
+  }
+  & > * {
+    opacity: 0.3;
+  }
+}
+:root:not([almost-arc-off]) #zen-appcontent-navbar-wrapper > * {
+  transition: opacity 0.25s ease;
+}
+/* The toolbar's own URL pill sits right where the peek's address is, and showed through
+   it, two addresses on top of each other (owner's screenshot, 2026-12-05): hide it
+   while a peek is open */
+:root[arc-glance]:not([almost-arc-off]) #arc-url-group,
+:root[arc-glance]:not([almost-arc-off]) #nav-bar #arc-url-group > #zen-copy-url-button[arc-moved] {
+  visibility: hidden !important; /* the copy button is forced visible above */
+}
+#tabbrowser-tabpanels
+  .zen-glance-overlay
+  .browserContainer[has-finished-animation="true"]:has(> .arc-glance-bar) {
+  margin: calc(-1 * var(--arc-bar-height)) auto 0 !important;
+  height: calc(100% + var(--arc-bar-height)) !important;
+}
+.browserSidebarContainer:not(.zen-glance-overlay) .arc-glance-bar {
+  display: none;
+}
+.zen-glance-overlay .browserContainer:has(> .arc-glance-bar) {
+  /* Zen lays the card out in a row (the bar ended up as a little box left of the page,
+     owner's screenshot 2026-11-29): bar on top, page below */
+  display: flex !important;
+  flex-direction: column !important;
+  box-shadow: var(--zen-big-shadow);
+  & > .arc-glance-bar {
+    align-self: stretch;
+    width: auto;
+  }
+  & > .browserStack {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    border-start-start-radius: 0 !important;
+    border-start-end-radius: 0 !important;
+    box-shadow: none !important;
+  }
+}
+.arc-glance-bar {
+  --arc-glance-radius: calc(var(--zen-native-inner-radius) / var(--zen-squircle-value));
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+  height: var(--arc-bar-height);
+  padding-inline: 6px;
+  background: var(--arc-bar-bg);
+  color: var(--toolbar-color, currentColor);
+  border-bottom: 1px solid var(--arc-bar-divider);
+  corner-shape: round;
+  border-start-start-radius: var(--arc-glance-radius);
+  border-start-end-radius: var(--arc-glance-radius);
+  font: message-box;
+  font-size: 12.5px;
+  transition: opacity 0.15s ease;
+  &[arc-tone="dark"] {
+    color-scheme: dark;
+    color: #f2f2f2;
+    --arc-bar-divider: rgba(255, 255, 255, 0.08);
+    --arc-url-hover-bg: rgba(255, 255, 255, 0.08);
+  }
+  &[arc-tone="light"] {
+    color-scheme: light;
+    color: #1c1c1c;
+    --arc-bar-divider: rgba(0, 0, 0, 0.08);
+    --arc-url-hover-bg: rgba(0, 0, 0, 0.06);
+  }
+  /* shown once Zen's opening animation is done; gone with its closing fade */
+  .browserContainer:not([has-finished-animation="true"]) > &,
+  .zen-glance-overlay[fade-out="true"] & {
+    opacity: 0;
+  }
+  & .arc-glance-nav {
+    display: flex;
+    gap: 2px;
+    z-index: 1;
+  }
+  & .arc-glance-address {
+    position: absolute;
+    inset-inline: 110px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+  }
+  & .arc-glance-btn {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    &:hover:not(:disabled) {
+      background: var(--arc-url-hover-bg);
+    }
+    &:disabled {
+      opacity: 0.35;
+    }
+  }
+  & .arc-glance-icon {
+    width: 16px;
+    height: 16px;
+    background: currentColor;
+    mask: var(--arc-glance-icon) center / 16px no-repeat;
+  }
+  & .arc-glance-copy[arc-copied] .arc-glance-icon {
+    mask-image: url("chrome://global/skin/icons/check.svg");
+  }
+  & .arc-glance-url {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    height: 26px;
+    padding-inline: 8px;
+    border-radius: 6px;
+    font-weight: 500;
+    cursor: default;
+    &:hover {
+      background: var(--arc-url-hover-bg);
+    }
+    & .arc-url-text {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: pre;
+    }
+    & .arc-path {
+      opacity: 0.55;
+    }
+  }
+}

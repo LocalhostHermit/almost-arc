@@ -1,8 +1,4 @@
 #!/bin/bash
-# This Source Code Form is subject to the terms of the Mozilla Public
-# License, v. 2.0. If a copy of the MPL was not distributed with this
-# file, You can obtain one at https://mozilla.org/MPL/2.0/.
-#
 # Almost Arc for Zen .pkg: runs as root before anything is installed.
 # Zen must be closed (the mod is installed into Zen's app and profile). If it's
 # open, ask to quit it, and quit it the normal way (like Cmd+Q, so Zen saves

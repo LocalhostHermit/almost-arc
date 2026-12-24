@@ -1,7 +1,3 @@
-# This Source Code Form is subject to the terms of the Mozilla Public
-# License, v. 2.0. If a copy of the MPL was not distributed with this
-# file, You can obtain one at http://mozilla.org/MPL/2.0/.
-#
 # For every published Release and pre-release:
 #   1. attaches almost-arc-X.Y.Z.tar.gz (the repo at that tag) as a release
 #      file. Homebrew and the curl installer download that file, so GitHub
@@ -37,7 +33,7 @@ jobs:
   release-file:
     runs-on: ubuntu-latest
     permissions:
-      contents: write   # upload the release file
+      contents: write # upload the release file
     outputs:
       url: ${{ steps.file.outputs.url }}
       sha: ${{ steps.file.outputs.sha }}

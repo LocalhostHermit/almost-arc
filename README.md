@@ -95,7 +95,7 @@ The script:
 
 - **installs Zen if you don't have it** (macOS), and starts it once in the background so it creates your profile;
 - **adds a small script loader** ([fx-autoconfig](https://github.com/MrOtherGuy/fx-autoconfig), included in `vendor/`) to the Zen app; it may ask for your password;
-- **adds the styles** to your profile's `chrome/` folder as `almost-arc.css`, imported from `userChrome.css` (your existing CSS is kept), and the scripts to `chrome/JS/`;
+- **copies the mod** to your profile's `chrome/JS/almost-arc/` folder, with two small loader files beside it in `chrome/JS/`, and imports its styles from `userChrome.css` (your existing CSS is kept);
 - **writes the recommended settings** into `user.js` in a marked block that's easy to remove;
 - **gives Zen the Almost Arc icon** in the Dock and Finder (macOS). Switch between it and Zen's own in Zen → Settings → Almost Arc → App icon (updates keep your choice), or install with `ALMOST_ARC_ICON=0 ./install.sh`.
 
@@ -111,12 +111,12 @@ After a Homebrew, Terminal or repo install, open `about:support`, click **Clear 
 
 ## Updating and removing
 
-| | Installer, Homebrew or Terminal command | From the repo |
-| --- | --- | --- |
-| **Update Almost Arc** | Click **Update** on the bar Zen shows, or run `almost-arc update` in Terminal | `git pull && ./install.sh` |
-| **If a Zen update switched it off** | `almost-arc install`, or open the installer again | `./install.sh` |
-| **Try the newest beta** | `almost-arc update --beta` (a plain `almost-arc update` goes back) | `git pull` gets betas already |
-| **Remove** | `almost-arc uninstall` (Homebrew: then `brew uninstall almost-arc`) | `./uninstall.sh` |
+|                                     | Installer, Homebrew or Terminal command                                       | From the repo                 |
+| ----------------------------------- | ----------------------------------------------------------------------------- | ----------------------------- |
+| **Update Almost Arc**               | Click **Update** on the bar Zen shows, or run `almost-arc update` in Terminal | `git pull && ./install.sh`    |
+| **If a Zen update switched it off** | `almost-arc install`, or open the installer again                             | `./install.sh`                |
+| **Try the newest beta**             | `almost-arc update --beta` (a plain `almost-arc update` goes back)            | `git pull` gets betas already |
+| **Remove**                          | `almost-arc uninstall` (Homebrew: then `brew uninstall almost-arc`)           | `./uninstall.sh`              |
 
 A Zen update can replace the app, which would remove the script loader and the Almost Arc icon; then the mod needs installing again. Usually it doesn't come to that. Your profile isn't touched, and Zen shows a notice if it happens.
 
@@ -128,24 +128,24 @@ Removing puts everything back, including Zen's own icon.
 - **With Sine:** also Zen → Settings → Sine Mods → Almost Arc.
 - **Everything, including the settings not in the tab:** open `about:config` (type it in the address bar and accept the warning), then search `almost-arc`.
 
-| Setting | Default | What it does |
-| --- | --- | --- |
-| `almost-arc.tab-undo` | on | Cmd+Z undoes tab changes and space theme changes |
-| `almost-arc.arc-color-wheel` | on | Arc's color wheel in Zen's space theme picker (restart Zen) |
-| `almost-arc.white-text-bias` | 10 | How much longer text and icons stay white on lighter theme colors before turning black (0 = Zen's own, higher = whiter for longer; up to 50) |
-| `almost-arc.saved-themes` | on | Saved themes in Zen's space theme picker (restart Zen) |
-| `almost-arc.space-scroll-edges` | on | Mouse-wheel space switching: reversed from Zen's, a little less sensitive, no looping; past the first space it opens Zen's Library |
-| `almost-arc.glance-bar` | on | Peeks like Arc: the toolbar fades with the background, and the peek gets its own toolbar |
-| `almost-arc.easel` | on | Easels: "New Easel" in the sidebar's + menu, the File menu and the tab menu (restart Zen) |
-| `almost-arc.pip-on-blur` | on | Auto PiP when you switch to another app or desktop (macOS) |
-| `almost-arc.pip-when-covered` | on | Auto PiP when Zen is minimized, or when macOS reports it completely hidden for a moment (macOS; not a reliable trigger for a window maximized over Zen; replaces Firefox's own, which flashed a PiP open and shut) |
-| `almost-arc.pip-layout` | on | Arc's PiP controls (Back to Tab, Minimize, Close, 15 s skips) |
-| `almost-arc.pip-flick` | on | A two-finger trackpad swipe, or letting go mid-drag, flings a PiP window to a corner; a window dropped partly off screen slides back (mouse wheels don't move it) |
-| `almost-arc.little-zen` | off | Almost Arc in Little Zen windows too (Zen 1.25+); off keeps Zen's own look there. Applies to Little Zen windows opened after the change |
-| `almost-arc.domain-only` | off | Show only the domain in the URL pill |
-| `almost-arc.update-notice` | on | Notice when a new release is out (checks GitHub once a day) |
-| `almost-arc.hide-scripts-notice` | off | Hide the "scripts aren't running" notice |
-| `almost-arc.pip-debug`, `almost-arc.undo-debug` | off | Write debug logs to your profile folder |
+| Setting                                         | Default | What it does                                                                                                                                                                                                       |
+| ----------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `almost-arc.tab-undo`                           | on      | Cmd+Z undoes tab changes and space theme changes                                                                                                                                                                   |
+| `almost-arc.arc-color-wheel`                    | on      | Arc's color wheel in Zen's space theme picker (restart Zen)                                                                                                                                                        |
+| `almost-arc.white-text-bias`                    | 10      | How much longer text and icons stay white on lighter theme colors before turning black (0 = Zen's own, higher = whiter for longer; up to 50)                                                                       |
+| `almost-arc.saved-themes`                       | on      | Saved themes in Zen's space theme picker (restart Zen)                                                                                                                                                             |
+| `almost-arc.space-scroll-edges`                 | on      | Mouse-wheel space switching: reversed from Zen's, a little less sensitive, no looping; past the first space it opens Zen's Library                                                                                 |
+| `almost-arc.glance-bar`                         | on      | Peeks like Arc: the toolbar fades with the background, and the peek gets its own toolbar                                                                                                                           |
+| `almost-arc.easel`                              | on      | Easels: "New Easel" in the sidebar's + menu, the File menu and the tab menu (restart Zen)                                                                                                                          |
+| `almost-arc.pip-on-blur`                        | on      | Auto PiP when you switch to another app or desktop (macOS)                                                                                                                                                         |
+| `almost-arc.pip-when-covered`                   | on      | Auto PiP when Zen is minimized, or when macOS reports it completely hidden for a moment (macOS; not a reliable trigger for a window maximized over Zen; replaces Firefox's own, which flashed a PiP open and shut) |
+| `almost-arc.pip-layout`                         | on      | Arc's PiP controls (Back to Tab, Minimize, Close, 15 s skips)                                                                                                                                                      |
+| `almost-arc.pip-flick`                          | on      | A two-finger trackpad swipe, or letting go mid-drag, flings a PiP window to a corner; a window dropped partly off screen slides back (mouse wheels don't move it)                                                  |
+| `almost-arc.little-zen`                         | off     | Almost Arc in Little Zen windows too (Zen 1.25+); off keeps Zen's own look there. Applies to Little Zen windows opened after the change                                                                            |
+| `almost-arc.domain-only`                        | off     | Show only the domain in the URL pill                                                                                                                                                                               |
+| `almost-arc.update-notice`                      | on      | Notice when a new release is out (checks GitHub once a day)                                                                                                                                                        |
+| `almost-arc.hide-scripts-notice`                | off     | Hide the "scripts aren't running" notice                                                                                                                                                                           |
+| `almost-arc.pip-debug`, `almost-arc.undo-debug` | off     | Write debug logs to your profile folder                                                                                                                                                                            |
 
 Restart Zen after changing one. Settings from 1.0.0 (`arc-toolbar.*`) are carried over automatically.
 
@@ -178,44 +178,54 @@ Found a bug or have an idea? [Send feedback](https://tally.so/r/q5DNBY) with a s
 
 ### Files
 
-| File | What it does |
-|---|---|
-| `chrome.css` | All styling: toolbar card, shadow, pill, spacing, compact-mode layout |
-| `JS/arcToolbarTint.uc.js` | Samples the top of each page once it loads and colors the toolbar to match |
-| `JS/arcUrlbarFit.uc.js` | The centered URL pill: sized to its text, fits narrow windows, opens and closes the floating address bar |
-| `JS/arcUrlbarButtons.uc.js` | Moves the copy-link button next to the pill (with the copied checkmark) and site settings / extensions to the right |
-| `JS/arcCompactSidebar.uc.js` | Arc-style pop-out sidebar and toolbar sidebar button in compact mode |
-| `JS/arcAutoPip.uc.js` | Auto PiP when another app or desktop comes to the front (macOS); closes when you return |
-| `JS/arcPipLayout.uc.js` | Arc's PiP controls |
-| `JS/arcPipFlick.uc.js` | Two-finger swipe or a flick-drag sends the PiP window to a corner; brings it back on screen when dropped off the edge |
-| `JS/arcTabUndo.uc.js` | Cmd+Z tab undo (close, move, pin/unpin), with safeguards |
-| `JS/arcNotices.uc.js` | The "scripts aren't running" notice and the new-release notice with its Update button |
-| `JS/arcDomainOnly.uc.js` | Optional domain-only URL |
-| `JS/arcSavedThemes.uc.js` | Saved themes in Zen's space theme picker |
-| `JS/arcSpaceScroll.uc.js` | Mouse-wheel space switching: reversed, less sensitive, stops at the ends and opens Zen's Library past the first space |
-| `JS/arcGlanceBar.uc.js` | Peeks (Zen's Glance) like Arc: toolbar fades with the background, the peek gets its own toolbar |
-| `JS/arcSettings.uc.js` | The Almost Arc tab in Zen's settings |
-| `theme.json`, `preferences.json` | Sine mod metadata and settings panel |
-| `install.sh` / `uninstall.sh` | Install and remove without Sine (what every other method runs) |
-| `app-icon.sh` | Sets Zen's icon to Almost Arc's or Zen's own (macOS); used by the installers and the App icon setting |
-| `get-zen.sh` | Installs the official Zen if it's missing, and creates a profile (macOS) |
-| `pkg/` | The macOS installer (.pkg): `pkg/build.sh`, its install scripts and pages |
-| `site/` | almostarc.net, and the `curl` installer (`site/install.sh`) |
-| `assets/app-icon.png` | The Zen app icon set on macOS |
-| `vendor/fx-autoconfig/` | Script loader |
-| `tests/` | Tests for auto-PiP, the PiP fling, the notices and tab undo |
+| Path                              | What it is                                                                                                        |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `almost-arc.uc.mjs`, `pip.uc.mjs` | The entries: one runs in each browser window, the other in each Picture-in-Picture window                         |
+| `chrome.css`                      | Only `@import`s, one per feature's `style.css`                                                                    |
+| `theme.json`, `preferences.json`  | Sine's manifest, and the one list of settings (Sine's page and the Almost Arc tab in Zen's settings both read it) |
+| `src/core/`                       | Shared helpers: starting a window and each feature on its own, prefs, JSON files, debug logs                      |
+| `src/zen/`                        | One small adapter per Zen internal the features use, so a Zen change is fixed in one place                        |
+| `src/features/<name>/`            | One folder per feature: its `index.mjs`, its `style.css` if it styles the window, and its helpers                 |
+| `install.sh` / `uninstall.sh`     | Install and remove without Sine (what every other method runs)                                                    |
+| `app-icon.sh`                     | Sets Zen's icon to Almost Arc's or Zen's own (macOS); used by the installers and the App icon setting             |
+| `get-zen.sh`                      | Installs the official Zen if it's missing, and creates a profile (macOS)                                          |
+| `pkg/`                            | The macOS installer (.pkg): `pkg/build.sh`, its install scripts and pages                                         |
+| `site/`                           | almostarc.net, and the `curl` installer (`site/install.sh`)                                                       |
+| `assets/app-icon.png`             | The Zen app icon set on macOS                                                                                     |
+| `vendor/fx-autoconfig/`           | Script loader                                                                                                     |
+| `tests/`                          | One test file per feature or core module                                                                          |
 
-### Tests
+The features, in `src/features/`:
+
+| Folder          | What it does                                                                                    |
+| --------------- | ----------------------------------------------------------------------------------------------- |
+| `toolbar/`      | The card top, the page tint, the URL pill, the copy and site buttons beside it, and domain-only |
+| `sidebar/`      | Arc's pop-out sidebar in compact mode, and the essentials tiles                                 |
+| `tab-undo/`     | Cmd+Z for tabs and space themes, with its safeguards                                            |
+| `color-wheel/`  | Arc's color map in Zen's theme picker, and white text on lighter colors                         |
+| `saved-themes/` | Saved themes in the theme picker, with export and import                                        |
+| `space-scroll/` | Mouse-wheel space switching that stops at the ends and opens Zen's Library                      |
+| `peek/`         | Peeks like Arc: the toolbar fades, the peek gets its own toolbar                                |
+| `auto-pip/`     | Auto PiP on a real app or desktop switch (macOS)                                                |
+| `pip-player/`   | Arc's PiP controls, and flinging the player to a corner                                         |
+| `easel/`        | Easel tabs                                                                                      |
+| `notices/`      | The new-release notice with its Update button, and the "scripts aren't running" notice          |
+| `settings/`     | The Almost Arc tab in Zen's settings                                                            |
+
+### Checks
 
 ```bash
-node --test 'tests/*.test.mjs'
+npm ci
+npx eslint .
+npx prettier --check .
+npm test
 ```
 
-Node 22, no dependencies. They run the real scripts with Zen, Firefox and macOS faked, and run on every push.
+Node 22. ESLint and Prettier are only for development; nothing from `node_modules` ships. The tests run each feature against a faked Zen, Firefox and macOS, and run on every push.
 
 ### Tweaking
 
-The sizes and colors are CSS variables at the top of `chrome.css`:
+The sizes and colors are CSS variables at the top of `src/features/toolbar/style.css` and `src/features/sidebar/style.css`:
 
 - `--arc-bar-height`: toolbar height
 - `--arc-url-inset`: gap above and below the pill

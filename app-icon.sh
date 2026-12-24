@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# This Source Code Form is subject to the terms of the Mozilla Public
-# License, v. 2.0. If a copy of the MPL was not distributed with this
-# file, You can obtain one at https://mozilla.org/MPL/2.0/.
-#
 # Zen's app icon in the Dock and Finder (macOS): Almost Arc's, or Zen's own.
 # Usage:  app-icon.sh almost-arc|zen [/path/to/Zen.app]
 #
