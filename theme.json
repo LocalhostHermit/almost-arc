@@ -2,7 +2,7 @@
   "name": "Almost Arc",
   "description": "Arc's look and feel for Zen: toolbar as the top of the page card, colored to match the page; centered URL pill; Arc-style tiles and pop-out sidebar; Arc-style Picture-in-Picture (auto PiP, Arc's PiP controls, swipe to a corner); and Cmd+Z to undo tab changes.",
   "author": "localhosthermit",
-  "version": "2.0.0-beta.2",
+  "version": "2.0.0-beta.3",
   "tags": ["arc", "toolbar", "urlbar", "compact mode", "picture-in-picture", "layout"],
   "style": {
     "chrome": "chrome.css"
